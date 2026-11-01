@@ -129,6 +129,9 @@ One outer shell around the unchanged mechanism: a raised centre bridge with the
 screen and the ARM toggle, button cheeks either side, and outer nacelles that
 snap on with magnets. Designed and checked in CAD (fits the bed, watertight,
 ≥ 1.6 mm from the lever through its whole travel), **not printed yet**.
+⚠ `shell_bridge.stl`, `shell_cheek_left.stl` and `shell_cheek_right.stl` don't
+pass `tools/check_stl.py` yet (floating bodies, hanging edges): fix pending.
+Every part of the working prototype passes.
 Build steps: [ASSEMBLY.md § 7](docs/ASSEMBLY.md#7-shell-the-podracer-look-v06-optional).
 
 ## Roadmap ideas
