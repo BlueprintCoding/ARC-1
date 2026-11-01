@@ -1,0 +1,1222 @@
+<meta charset="utf-8">
+<title>ARC-1 Build Guide</title>
+<meta name="description" content="Step-by-step assembly of the ARC-1 dual-lever podracer controller, first prototype or full v0.6.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,500..900&family=Public+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=JetBrains+Mono:wght@500;700&display=swap">
+<style>
+/* Layout: a workshop manual. Phase rail on the left, one step per screen: the drawing on a
+   sheet of paper, what you need beside it, the instructions under it, prev / next at the bottom. */
+:root {
+  --bg: #eef0f3;          /* workbench */
+  --surface: #ffffff;
+  --surface-2: #f6f7f9;
+  --ink: #15171c;
+  --ink-2: #4a505c;
+  --ink-3: #7c8390;
+  --rule: #d9dde3;
+  --accent: #e2570f;      /* the arrows in the drawings */
+  --accent-ink: #ffffff;
+  --accent-soft: #fde4d2;
+  --tint: #ffd29c;        /* the new parts in the drawings */
+  --ok: #1f8a4c;
+  --ok-soft: #dcf2e4;
+  --warn: #a86400;
+  --warn-soft: #fff1d6;
+  --stop: #c0322b;
+  --stop-soft: #fde2df;
+  --paper: #ffffff;       /* the drawings stay on white paper in both themes */
+  --paper-rule: #d9dde3;
+  --f-display: "Archivo", "Arial Narrow", "Helvetica Neue", Arial, sans-serif;
+  --f-body: "Public Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --f-mono: "JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+  --radius: 10px;
+  /* colour code (same in the text, the parts cards and the 3D view) */
+  --c-front: #d23b33;     /* front, brake */
+  --c-back: #2462d6;      /* back, thrust, pilot side */
+  --c-out: #1d8a4a;       /* outside: the arm side */
+  --c-in: #7b45c9;        /* inside: the console side */
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #111317; --surface: #1a1d23; --surface-2: #22262d; --ink: #eceef2; --ink-2: #b4bac6; --ink-3: #848b98;
+    --rule: #2e333c; --accent: #ff7a33; --accent-ink: #1a0d05; --accent-soft: #3a2214; --tint: #ffd29c;
+    --ok: #4cc47f; --ok-soft: #173325; --warn: #f0b04a; --warn-soft: #33270f; --stop: #ff7a70; --stop-soft: #3a1a18;
+    --paper: #f4f5f7; --paper-rule: #3a3f49; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #111317; --surface: #1a1d23; --surface-2: #22262d; --ink: #eceef2; --ink-2: #b4bac6; --ink-3: #848b98;
+  --rule: #2e333c; --accent: #ff7a33; --accent-ink: #1a0d05; --accent-soft: #3a2214; --tint: #ffd29c;
+  --ok: #4cc47f; --ok-soft: #173325; --warn: #f0b04a; --warn-soft: #33270f; --stop: #ff7a70; --stop-soft: #3a1a18;
+  --paper: #f4f5f7; --paper-rule: #3a3f49; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body { background: var(--bg); color: var(--ink); font: 15px/1.55 var(--f-body); -webkit-font-smoothing: antialiased; }
+button { font: inherit; color: inherit; }
+a { color: var(--accent); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+code, .mono { font-family: var(--f-mono); font-size: 0.86em; }
+code { background: var(--surface-2); border: 1px solid var(--rule); border-radius: 4px; padding: 0 4px; white-space: nowrap; }
+
+/* ---- shell */
+.app { min-height: 100%; display: flex; flex-direction: column; }
+.top { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 20; background: var(--surface); border-bottom: 1px solid var(--rule); }
+.top-in { display: flex; align-items: center; gap: 16px; padding: 10px 20px; flex-wrap: wrap; }
+.brand { display: flex; align-items: baseline; gap: 10px; margin-right: auto; min-width: 0; }
+.brand b { font: 800 22px/1 var(--f-display); font-stretch: 80%; letter-spacing: 0.01em; text-transform: uppercase; }
+.brand span { font: 600 12px/1 var(--f-body); text-transform: uppercase; letter-spacing: 0.12em; color: var(--ink-3); }
+.seg { display: inline-flex; background: var(--surface-2); border: 1px solid var(--rule); border-radius: 999px; padding: 3px; }
+.seg button { border: 0; background: transparent; padding: 6px 14px; border-radius: 999px; cursor: pointer; font-weight: 600; font-size: 13px; color: var(--ink-2); white-space: nowrap; }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--surface); }
+.btn-ghost { border: 1px solid var(--rule); background: var(--surface); border-radius: 999px; padding: 6px 14px; cursor: pointer; font-weight: 600; font-size: 13px; }
+.btn-ghost:hover { border-color: var(--ink-3); }
+.progress { height: 3px; background: var(--rule); }
+.progress i { display: block; height: 100%; background: var(--accent); transition: width .3s ease; }
+
+.body { flex: 1; display: grid; grid-template-columns: 264px minmax(0, 1fr); }
+.rail { border-right: 1px solid var(--rule); background: var(--surface); padding: 18px 12px 40px; position: sticky; top: 62px; align-self: start; max-height: calc(100vh - 62px); overflow: auto; }
+.rail h3 { font: 700 11px/1 var(--f-body); letter-spacing: .14em; text-transform: uppercase; color: var(--ink-3); margin: 4px 10px 12px; }
+.ph { display: grid; grid-template-columns: 30px 1fr auto; align-items: center; gap: 8px; width: 100%; text-align: left; border: 0; background: transparent; padding: 8px 10px; border-radius: 8px; cursor: pointer; }
+.ph:hover { background: var(--surface-2); }
+.ph[aria-current="true"] { background: var(--accent-soft); }
+.ph .L { width: 30px; height: 30px; display: grid; place-items: center; border-radius: 7px; border: 1.5px solid var(--ink); font: 800 16px/1 var(--f-display); }
+.ph[aria-current="true"] .L { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.ph.done .L { background: var(--ok); border-color: var(--ok); color: #fff; }
+.ph .t { font-weight: 600; font-size: 14px; line-height: 1.25; }
+.ph .n { font: 500 12px var(--f-mono); color: var(--ink-3); font-variant-numeric: tabular-nums; }
+
+.main { padding: 26px clamp(16px, 3vw, 40px) 120px; min-width: 0; }
+.wrap { max-width: 1180px; margin: 0 auto; }
+
+/* ---- step header */
+.crumbs { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
+.chip { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--rule); background: var(--surface); color: var(--ink-2); }
+.chip.twice { border-color: var(--ink); color: var(--ink); }
+.chip.full { background: var(--ink); color: var(--surface); border-color: var(--ink); }
+.chip.proto { background: var(--accent-soft); color: var(--ink); border-color: transparent; }
+.head { display: flex; align-items: flex-end; gap: 18px; margin-bottom: 20px; }
+.num { font: 900 clamp(64px, 9vw, 112px)/0.8 var(--f-display); font-stretch: 70%; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.num small { font-size: 0.42em; color: var(--accent); margin-right: 2px; vertical-align: top; }
+.head h1 { font: 800 clamp(24px, 3.2vw, 38px)/1.05 var(--f-display); font-stretch: 85%; margin: 0 0 6px; text-wrap: balance; }
+.head p { margin: 0; color: var(--ink-2); max-width: 62ch; }
+
+/* ---- step grid */
+.grid { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 22px; align-items: start; }
+.sheet { background: var(--paper); border: 1px solid var(--paper-rule); border-radius: var(--radius); position: relative; overflow: hidden; }
+.sheet img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: contain; }
+.sheet .corner { position: absolute; left: 14px; top: 12px; font: 900 34px/1 var(--f-display); font-stretch: 70%; color: #15171c; }
+.sheet .twice-badge { position: absolute; right: 12px; top: 12px; display: flex; align-items: center; gap: 6px; background: #15171c; color: #fff; border-radius: 999px; padding: 4px 10px 4px 6px; font: 700 13px/1 var(--f-body); }
+.sheet .twice-badge b { background: #fff; color: #15171c; border-radius: 999px; padding: 3px 7px; font: 800 13px/1 var(--f-display); }
+.legend { display: flex; gap: 14px; flex-wrap: wrap; padding: 8px 14px; border-top: 1px solid var(--paper-rule); font-size: 12px; color: #4a505c; background: var(--paper); }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.sw { width: 14px; height: 10px; border: 1.5px solid #15171c; border-radius: 2px; display: inline-block; }
+.tag { display: inline-block; padding: 0 6px; border-radius: 4px; color: #fff; font-weight: 700; font-size: 0.92em; line-height: 1.45; white-space: nowrap; }
+.tag.front { background: var(--c-front); } .tag.back { background: var(--c-back); }
+.tag.out { background: var(--c-out); } .tag.in { background: var(--c-in); }
+.part.c-front { box-shadow: inset 4px 0 0 var(--c-front); } .part.c-back { box-shadow: inset 4px 0 0 var(--c-back); }
+.part.c-out { box-shadow: inset 4px 0 0 var(--c-out); } .part.c-in { box-shadow: inset 4px 0 0 var(--c-in); }
+.codes { display: flex; flex-wrap: wrap; gap: 6px 10px; margin: 6px 0 0; }
+
+.side { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.box { background: var(--surface); border: 1px solid var(--rule); border-radius: var(--radius); padding: 14px; min-width: 0; }
+.box h4 { margin: 0 0 10px; font: 700 11px/1 var(--f-body); letter-spacing: .14em; text-transform: uppercase; color: var(--ink-3); }
+.need { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.part { display: grid; grid-template-rows: 54px auto; border: 1px solid var(--rule); border-radius: 8px; padding: 6px 8px 8px; background: var(--surface-2); min-width: 0; }
+.part svg { width: 100%; height: 54px; }
+.part .q { display: flex; align-items: baseline; gap: 6px; }
+.part .q b { font: 800 18px/1 var(--f-display); font-stretch: 80%; }
+.part .q span { font-size: 12px; line-height: 1.25; color: var(--ink-2); }
+.prints { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }
+.prints figure { margin: 0; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.prints img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 6px; border: 1px solid var(--rule); background: #fff; }
+.prints code { white-space: normal; word-break: break-all; font-size: 11px; }
+.tools { margin: 0; padding-left: 18px; color: var(--ink-2); font-size: 14px; }
+
+/* ---- instructions */
+.how { margin-top: 22px; display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 22px; align-items: start; }
+.how ol { margin: 0; padding: 0; list-style: none; counter-reset: s; display: grid; gap: 12px; }
+.how ol li { counter-increment: s; display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 12px; align-items: start; max-width: 70ch; }
+.how ol li::before { content: counter(s); width: 28px; height: 28px; border-radius: 50%; border: 1.5px solid var(--ink); display: grid; place-items: center; font: 800 14px/1 var(--f-display); }
+.note { border-radius: var(--radius); padding: 12px 14px; display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 10px; align-items: start; font-size: 14px; }
+.note svg { width: 22px; height: 22px; }
+.note.test { background: var(--warn-soft); }
+.note.test svg { color: var(--warn); }
+.note.stop { background: var(--stop-soft); }
+.note.stop svg { color: var(--stop); }
+.note.tip { background: var(--surface); border: 1px solid var(--rule); }
+.note.tip svg { color: var(--ink-3); }
+.note b { display: block; font-size: 12px; letter-spacing: .1em; text-transform: uppercase; margin-bottom: 2px; }
+.notes { display: grid; gap: 10px; }
+
+.check { margin-top: 26px; display: flex; gap: 14px; align-items: center; padding: 14px 16px; border: 1.5px dashed var(--ink-3); border-radius: var(--radius); background: var(--surface); max-width: 860px; }
+.check.on { border-style: solid; border-color: var(--ok); background: var(--ok-soft); }
+.check input { width: 22px; height: 22px; accent-color: var(--ok); flex: none; cursor: pointer; }
+.check label { cursor: pointer; }
+.check label b { display: block; font-size: 12px; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-3); }
+
+/* ---- bottom bar */
+.bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; background: var(--surface); border-top: 1px solid var(--rule); padding: 10px 20px calc(10px + env(safe-area-inset-bottom, 0px)); }
+.bar-in { max-width: 1180px; margin: 0 auto; display: flex; align-items: center; gap: 12px; }
+.nav { display: inline-flex; align-items: center; gap: 10px; border-radius: 999px; padding: 11px 20px; font-weight: 700; cursor: pointer; border: 1.5px solid var(--ink); background: var(--surface); min-width: 0; }
+.nav.next { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); margin-left: auto; }
+.nav:disabled { opacity: .35; cursor: default; }
+.nav .lbl { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 26ch; font-weight: 500; opacity: .85; }
+.dots { display: flex; gap: 4px; flex-wrap: wrap; justify-content: center; flex: 1; min-width: 0; }
+.dots button { width: 9px; height: 9px; border-radius: 50%; border: 0; padding: 0; background: var(--rule); cursor: pointer; }
+.dots button.d { background: var(--ok); }
+.dots button[aria-current="true"] { background: var(--accent); transform: scale(1.35); }
+.kbd { font: 500 11px var(--f-mono); color: var(--ink-3); }
+
+/* ---- tables, lists, panels inside steps */
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+th { font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--ink-3); font-weight: 700; }
+td.r, th.r { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tbl { overflow-x: auto; background: var(--surface); border: 1px solid var(--rule); border-radius: var(--radius); }
+.panel { background: var(--surface); border: 1px solid var(--rule); border-radius: var(--radius); padding: 18px; }
+.plist { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 6px; }
+.plist label { display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 7px 10px; border-radius: 8px; border: 1px solid var(--rule); background: var(--surface-2); cursor: pointer; font-size: 13px; }
+.plist label.on { background: var(--ok-soft); border-color: transparent; }
+.plist label.on code { text-decoration: line-through; opacity: .7; }
+.plist input { accent-color: var(--ok); width: 16px; height: 16px; }
+.plist code { background: none; border: 0; padding: 0; white-space: normal; word-break: break-all; }
+.plist .qty { font: 700 13px var(--f-display); }
+.pgroup { margin: 14px 0 8px; font: 700 12px/1 var(--f-body); letter-spacing: .12em; text-transform: uppercase; color: var(--ink-3); display: flex; justify-content: space-between; }
+.toolgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.tool { border: 1px solid var(--rule); background: var(--surface-2); border-radius: 8px; padding: 10px; display: grid; gap: 6px; font-size: 13px; }
+.tool svg { width: 100%; height: 50px; }
+.diagram { background: var(--paper); border: 1px solid var(--paper-rule); border-radius: var(--radius); padding: 10px; color: #15171c; overflow-x: auto; }
+.diagram svg { display: block; width: 100%; min-width: 520px; height: auto; }
+.seq { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.key { display: inline-flex; align-items: center; justify-content: center; min-width: 34px; height: 34px; padding: 0 10px; border-radius: 8px; border: 1.5px solid var(--ink); border-bottom-width: 3px; font: 800 13px var(--f-display); letter-spacing: .04em; background: var(--surface); }
+.arrowr { color: var(--ink-3); font-weight: 700; }
+
+/* ---- contents overlay */
+.overlay { position: fixed; inset: 0; z-index: 40; background: var(--bg); overflow: auto; padding: 20px clamp(16px, 3vw, 40px) 60px; }
+.overlay header { display: flex; align-items: center; gap: 12px; max-width: 1180px; margin: 0 auto 10px; }
+.overlay h2 { font: 800 30px/1 var(--f-display); font-stretch: 80%; margin: 0 auto 0 0; text-transform: uppercase; }
+.toc-ph { max-width: 1180px; margin: 22px auto 0; }
+.toc-ph h3 { display: flex; align-items: center; gap: 10px; font: 800 20px/1 var(--f-display); font-stretch: 85%; margin: 0 0 12px; }
+.toc-ph h3 .L { width: 30px; height: 30px; display: grid; place-items: center; border-radius: 7px; background: var(--ink); color: var(--surface); font-size: 16px; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
+.tile { text-align: left; border: 1px solid var(--rule); background: var(--surface); border-radius: 10px; overflow: hidden; cursor: pointer; padding: 0; display: grid; grid-template-rows: auto 1fr; }
+.tile:hover { border-color: var(--ink-3); }
+.tile .im { background: var(--paper); aspect-ratio: 4 / 3; display: grid; place-items: center; border-bottom: 1px solid var(--rule); }
+.tile .im img { width: 100%; height: 100%; object-fit: contain; }
+.tile .im span { font: 900 40px/1 var(--f-display); font-stretch: 70%; color: #c4c9d1; }
+.tile .tt { padding: 8px 10px; font-size: 13px; font-weight: 600; display: flex; gap: 8px; align-items: baseline; }
+.tile .tt i { font: 800 14px var(--f-display); font-style: normal; color: var(--ink-3); }
+.tile.d .tt i { color: var(--ok); }
+
+.phase-only { display: none; }
+@media (max-width: 1040px) {
+  .grid, .how { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 860px) {
+  .body { grid-template-columns: minmax(0, 1fr); }
+  .rail { display: none; }
+  .phase-only { display: inline-flex; }
+  .top-in { padding: 10px 16px; gap: 10px; }
+  .brand span { display: none; }
+  .nav .lbl, .kbd { display: none; }
+  .dots { display: none; }
+  .bar { padding-left: 16px; padding-right: 16px; }
+  .head { gap: 12px; }
+  .need { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+.fade { animation: fade .25s ease both; }
+@keyframes fade { from { opacity: .4; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+/* ---- 3D step view (three.js, parts from models/pod_anim.js) */
+.v3d { position: relative; aspect-ratio: 4 / 3; background: var(--paper); }
+.v3d canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+.v3d canvas:active { cursor: grabbing; }
+.v3d .v3d-msg { position: absolute; inset: 0; display: grid; place-items: center; color: #4a505c; font-size: 13px; }
+.v3d .v3d-hint { position: absolute; left: 14px; bottom: 10px; font-size: 11px; color: #7c8390; pointer-events: none; }
+.v3d-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 8px 12px; border-top: 1px solid var(--paper-rule); background: var(--paper); color: #15171c; font-size: 12px; }
+.v3d-bar button { border: 1px solid #c4c9d1; background: #fff; color: #15171c; border-radius: 6px; padding: 4px 10px; cursor: pointer; font-weight: 600; font-size: 12px; }
+.v3d-bar button[aria-pressed="true"] { background: #15171c; color: #fff; border-color: #15171c; }
+.v3d-bar .play { background: #e2570f; border-color: #e2570f; color: #fff; min-width: 84px; }
+.v3d-bar label { display: inline-flex; align-items: center; gap: 6px; color: #4a505c; }
+.v3d-bar input[type=range] { width: 120px; accent-color: #e2570f; }
+.v3d-bar .grp { display: inline-flex; }
+.v3d-bar .grp button { border-radius: 0; }
+.v3d-bar .grp button:first-child { border-radius: 6px 0 0 6px; }
+.v3d-bar .grp button:last-child { border-radius: 0 6px 6px 0; margin-left: -1px; }
+.v3d-bar .sp { flex: 1; }
+@media (max-width: 560px) { .v3d-bar input[type=range] { width: 90px; } }
+</style>
+
+<div id="root"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/htm@3.1.1/dist/htm.umd.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="models/pod_anim.js"></script>
+<script>
+const { useState, useEffect, useMemo, useCallback } = React;
+const html = htm.bind(React.createElement);
+
+// ------------------------------------------------------------ storage (per viewer, optional)
+const store = {
+  get(k, d) { try { const v = localStorage.getItem("pwguide." + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem("pwguide." + k, JSON.stringify(v)); } catch (e) {} },
+};
+
+// ------------------------------------------------------------ hardware glyphs (drawn, not photographed)
+const INK = "currentColor";
+function Glyph({ k, d = 3, l = 10, od = 22, w = 7, label }) {
+  const s = { fill: "none", stroke: INK, strokeWidth: 1.6, strokeLinejoin: "round", strokeLinecap: "round" };
+  const fill = { fill: "var(--surface)", stroke: INK, strokeWidth: 1.6, strokeLinejoin: "round" };
+  const tint = { fill: "var(--tint)", stroke: INK, strokeWidth: 1.6, strokeLinejoin: "round" };
+  let g;
+  if (k === "screw" || k === "bolt") {
+    // to scale along the length: 1 mm = 1.9 px, clamped to the box
+    const px = Math.min(1.9, 96 / (l + d * 1.2));
+    const L = l * px, D = Math.max(5, d * px * 1.15), H = Math.max(5, d * px * 0.95), HD = D * (k === "bolt" ? 1.75 : 1.6);
+    const x0 = 60 - (L + H) / 2, y = 27;
+    const threads = [];
+    for (let x = x0 + H + 4; x < x0 + H + L - 1; x += 3.2) threads.push(html`<line key=${x} x1=${x} y1=${y - D / 2} x2=${x + 1.8} y2=${y + D / 2} ...${s} strokeWidth="1"/>`);
+    g = html`<g>
+      <rect x=${x0 + H} y=${y - D / 2} width=${L} height=${D} ...${fill}/>
+      ${threads}
+      <rect x=${x0} y=${y - HD / 2} width=${H} height=${HD} rx=${k === "bolt" ? 0 : 1.5} ...${tint}/>
+      ${k === "bolt" ? html`<line x1=${x0} y1=${y} x2=${x0 + H} y2=${y} ...${s}/>` : html`<line x1=${x0 + H * 0.3} y1=${y - HD * 0.2} x2=${x0 + H * 0.3} y2=${y + HD * 0.2} ...${s}/>`}
+    </g>`;
+  } else if (k === "grub") {
+    g = html`<g><rect x="50" y="17" width="20" height="20" rx="2" ...${tint}/><path d="M56 27h8M60 23v8" ...${s}/></g>`;
+  } else if (k === "nut" || k === "nyloc") {
+    const pts = [...Array(6)].map((_, i) => { const a = Math.PI / 3 * i; return `${60 + 19 * Math.cos(a)},${27 + 19 * Math.sin(a)}`; }).join(" ");
+    g = html`<g><polygon points=${pts} ...${tint}/><circle cx="60" cy="27" r="8" ...${fill}/>${k === "nyloc" ? html`<circle cx="60" cy="27" r="11.5" ...${s} strokeDasharray="2 2"/>` : null}</g>`;
+  } else if (k === "washer") {
+    g = html`<g><circle cx="60" cy="27" r="19" ...${tint}/><circle cx="60" cy="27" r="9" ...${fill}/></g>`;
+  } else if (k === "bearing") {
+    const R = od > 15 ? 22 : 15;
+    g = html`<g><circle cx="60" cy="27" r=${R} ...${fill}/><circle cx="60" cy="27" r=${R * 0.78} ...${tint}/><circle cx="60" cy="27" r=${R * 0.55} ...${fill}/><circle cx="60" cy="27" r=${R * 0.36} ...${s}/></g>`;
+  } else if (k === "spring") {
+    const coils = Math.max(5, Math.round(l / 4)), L = Math.min(96, l * 2.2), D = Math.min(30, od * 2.6), x0 = 60 - L / 2;
+    let p = `M${x0} 27`;
+    for (let i = 0; i < coils; i++) { const x = x0 + (i + 0.5) * L / coils; p += ` L${x - L / coils / 4} ${27 - D / 2} L${x + L / coils / 4} ${27 + D / 2}`; }
+    p += ` L${x0 + L} 27`;
+    g = html`<path d=${p} ...${s} strokeWidth=${Math.max(1.4, w)}/>`;
+  } else if (k === "pot") {
+    g = html`<g><circle cx="44" cy="30" r="16" ...${fill}/><rect x="60" y="25" width="14" height="10" ...${fill}/><rect x="74" y="26.5" width="30" height="7" rx="1" ...${tint}/><path d="M36 46v6M44 46v6M52 46v6" ...${s}/></g>`;
+  } else if (k === "button") {
+    g = html`<g><rect x="38" y="30" width="44" height="7" rx="2" ...${fill}/><rect x="45" y="16" width="30" height="14" rx="5" ...${tint}/><rect x="46" y="37" width="28" height="9" ...${fill}/><path d="M52 46v6M68 46v6" ...${s}/></g>`;
+  } else if (k === "toggle") {
+    g = html`<g><rect x="46" y="32" width="28" height="16" rx="2" ...${fill}/><rect x="54" y="18" width="12" height="14" ...${fill}/><path d="M60 18 L70 3" ...${s} strokeWidth="4"/><path d="M52 48v5M60 48v5M68 48v5" ...${s}/></g>`;
+  } else if (k === "led") {
+    g = html`<g><path d="M50 36 v-14 a10 10 0 0 1 20 0 v14z" fill="#f2b6a8" stroke=${INK} strokeWidth="1.6"/><rect x="47" y="36" width="26" height="4" ...${fill}/><path d="M55 40v12M65 40v9" ...${s}/></g>`;
+  } else if (k === "board" || k === "module") {
+    const pins = [...Array(9)].map((_, i) => html`<rect key=${i} x=${30 + i * 7} y="13" width="3" height="3" fill=${INK}/>`);
+    g = html`<g><rect x="24" y="9" width="72" height="34" rx="3" fill=${k === "board" ? "#9fc0e8" : "#a9d9b8"} stroke=${INK} strokeWidth="1.6"/>${pins}<rect x="48" y="22" width="16" height="12" ...${fill}/>${k === "board" ? html`<rect x="90" y="21" width="10" height="10" ...${fill}/>` : null}</g>`;
+  } else if (k === "cable") {
+    g = html`<g><path d="M20 30 C40 5, 60 50, 84 24" ...${s} strokeWidth="3"/><rect x="84" y="18" width="16" height="12" rx="2" ...${tint}/><rect x="8" y="24" width="12" height="12" rx="2" ...${tint}/></g>`;
+  } else if (k === "ribbon") {
+    g = html`<g>${[0, 1, 2, 3, 4].map(i => html`<path key=${i} d=${`M14 ${18 + i * 5} C50 ${8 + i * 5}, 70 ${40 + i * 5}, 106 ${22 + i * 5}`} fill="none" stroke=${["#c0322b", "#e2570f", "#d9a400", "#1f8a4c", "#2a62c9"][i]} strokeWidth="3"/>`)}</g>`;
+  } else if (k === "cap") {
+    g = html`<g><rect x="34" y="18" width="52" height="18" rx="2" ...${fill}/><circle cx="60" cy="27" r="5" ...${s}/><path d="M42 14h36" ...${s}/></g>`;
+  } else if (k === "grease") {
+    g = html`<g><rect x="44" y="12" width="32" height="38" rx="4" ...${fill}/><rect x="50" y="4" width="20" height="8" rx="2" ...${tint}/><path d="M50 30h20M50 36h14" ...${s}/></g>`;
+  } else if (k === "glue") {
+    g = html`<g><path d="M40 46 L40 22 L52 14 L68 14 L80 22 L80 46 Z" ...${fill}/><path d="M56 14 L60 2 L64 14" ...${tint}/><path d="M48 32h24" ...${s}/></g>`;
+  } else if (k === "magnet") {
+    g = html`<g><ellipse cx="60" cy="22" rx="22" ry="7" ...${tint}/><path d="M38 22v10a22 7 0 0 0 44 0V22" ...${fill}/></g>`;
+  } else if (k === "feet") {
+    g = html`<g>${[0, 1, 2].map(i => html`<g key=${i}><ellipse cx=${32 + i * 28} cy="30" rx="11" ry="5" fill="#3a3f49" stroke=${INK} strokeWidth="1.6"/><path d=${`M${21 + i * 28} 30v-4a11 5 0 0 1 22 0v4`} fill="#3a3f49" stroke=${INK} strokeWidth="1.6"/></g>`)}</g>`;
+  } else if (k === "clamp") {
+    g = html`<g><path d="M30 8h44v8H38v26h36v8H30z" ...${tint}/><path d="M66 16v26" ...${s} strokeWidth="3"/><path d="M60 10h12" ...${s} strokeWidth="4"/></g>`;
+  } else {
+    g = html`<rect x="30" y="10" width="60" height="34" rx="4" ...${fill}/>`;
+  }
+  return html`<svg viewBox="0 0 120 54" role="img" aria-label=${label || k}>${g}</svg>`;
+}
+
+// tools: small line icons
+function Tool({ k }) {
+  const s = { fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round", strokeLinejoin: "round" };
+  const T = {
+    iron: html`<g ...${s}><path d="M10 40 L60 22"/><rect x="60" y="14" width="40" height="14" rx="6" transform="rotate(-20 80 21)"/><path d="M100 10 l8 -4"/></g>`,
+    cutters: html`<g ...${s}><path d="M40 10 L58 28 L76 10"/><path d="M58 28 L40 46 M58 28 L76 46"/><circle cx="58" cy="28" r="3"/></g>`,
+    meter: html`<g ...${s}><rect x="40" y="4" width="40" height="46" rx="5"/><rect x="46" y="10" width="28" height="12"/><circle cx="60" cy="36" r="7"/></g>`,
+    hex: html`<g ...${s}><path d="M30 14 H84 V44"/><path d="M30 10v8M84 48h-0"/></g>`,
+    spanner: html`<g ...${s}><path d="M24 40 L76 16"/><path d="M76 16 l8 -10 l10 4 l-6 6 l4 8 l-10 2z"/></g>`,
+    drill: html`<g ...${s}><path d="M20 27 H70"/><path d="M28 23 l6 8 M38 23 l6 8 M48 23 l6 8 M58 23 l6 8"/><path d="M70 22 h20 v10 h-20z"/></g>`,
+    knife: html`<g ...${s}><path d="M20 34 L70 22 L96 20 L70 32 Z"/><path d="M20 34 h-6"/></g>`,
+    glue: html`<g ...${s}><path d="M44 46 V22 L56 14 H64 L76 22 V46Z"/><path d="M58 14 L60 4 L62 14"/></g>`,
+    printer: html`<g ...${s}><rect x="30" y="6" width="60" height="44" rx="3"/><path d="M36 40 H84 M50 18 H70 V26 H50Z"/></g>`,
+    pc: html`<g ...${s}><rect x="28" y="6" width="64" height="36" rx="3"/><path d="M50 50 H70 M60 42 V50"/></g>`,
+  };
+  return html`<svg viewBox="0 0 120 54" aria-hidden="true">${T[k]}</svg>`;
+}
+
+const ICON = {
+  test: html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="12" r="10"/><path d="M12 7v6M12 17h.01"/></svg>`,
+  stop: html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M12 3 L22 20 H2 Z"/><path d="M12 10v4M12 17h.01"/></svg>`,
+  tip: html`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 1-2.5A6 6 0 0 0 12 3z"/></svg>`,
+};
+
+// ------------------------------------------------------------ what to print
+const PRINT_PROTO = [
+  ["PETG grey", [["pod_right", 1], ["pod_left", 1], ["pod_lid_right", 1], ["pod_lid_left", 1], ["gate_insert_right", 1], ["gate_insert_left", 1], ["bulkhead_x2", 2], ["arm_right", 1], ["arm_left", 1],
+    ["coupler_right", 1], ["coupler_left", 1], ["crank_right", 1], ["crank_left", 1], ["spacer_x2", 2], ["crank_ring_x2", 2], ["plunger_thrust_x2", 2],
+    ["plunger_brake_x2", 2], ["spring_seat_x8", 8], ["click_legs_x4", 4], ["grip_head_right", 1], ["grip_head_left", 1],
+    ["grip_retainer_x2", 2], ["motor_sleeve_x2", 2], ["console", 1], ["console_panel", 1], ["grip_head_cover_right", 1], ["grip_head_cover_left", 1], ["shell_arm_guard", 1], ["usb_base", 1], ["usb_cap", 1]]],
+  ["TPU 95A black", [["grip_right", 1], ["grip_left", 1]]],
+];
+const PRINT_FULL = [
+  ["PETG grey (mechanism)", [["pod_right", 1], ["pod_left", 1], ["pod_lid_right", 1], ["pod_lid_left", 1], ["gate_insert_right", 1], ["gate_insert_left", 1], ["bulkhead_x2", 2], ["coupler_right", 1], ["coupler_left", 1],
+    ["crank_right", 1], ["crank_left", 1], ["spacer_x2", 2], ["crank_ring_x2", 2], ["plunger_thrust_x2", 2], ["plunger_brake_x2", 2], ["spring_seat_x8", 8],
+    ["click_legs_x4", 4], ["grip_head_right", 1], ["grip_head_left", 1], ["grip_retainer_x2", 2], ["motor_sleeve_x2", 2], ["console", 1], ["usb_base", 1], ["usb_cap", 1]]],
+  ["PETG sand / bone", [["arm_right", 1], ["arm_left", 1]]],
+  ["TPU 95A black", [["grip_right", 1], ["grip_left", 1]]],
+  ["PLA blue (shell)", [["shell_bridge", 1], ["shell_cheek_right", 1], ["shell_cheek_left", 1], ["shell_nacelle_right", 1], ["shell_nacelle_left", 1]]],
+  ["PLA trim", [["console_lid (grey)", 1], ["shell_roof_plate (grey)", 1], ["shell_link_x4 (grey)", 4], ["shell_bezel (silver)", 1],
+    ["arm_cap_x2 (silver)", 2], ["grip_head_cover_right (silver)", 1], ["grip_head_cover_left (silver)", 1], ["grip_collar_x2 (silver)", 2], ["grip_nozzle_x2 (silver)", 2],
+    ["shell_screen_insert (black)", 1], ["shell_knob_x2 (black)", 2], ["shell_arm_guard (red)", 1], ["grip_ring_x2 (red)", 2],
+    ["shell_surround_sq_x5 (red)", 1], ["shell_surround_sq_x5 (orange)", 4], ["shell_surround_rd_x2 (light blue)", 2]]],
+];
+
+// ------------------------------------------------------------ the steps
+// mode: undefined = both builds, "proto" = first prototype only, "full" = full v0.6 only
+const PHASES = [
+  ["A", "Before you start"], ["B", "Order the parts"], ["C", "Print"], ["D", "Bench-test the electronics"],
+  ["E", "Build the two pods"], ["F", "Build the two grips"], ["G", "Build the console"], ["H", "Join, wire, flash, calibrate"],
+  ["I", "Build and fit the shell"], ["J", "Mount it and race"], ["K", "If something is wrong"],
+];
+
+const S = [
+  // ---- A
+  { id: "a_tools", ph: "A", title: "Get the tools ready", lead: "Everything on this list, on the bench, before you open a single bag.", panel: "tools",
+    how: ["Charge the multimeter and tin the soldering iron.", "Have a 220 × 220 mm printer, or the print package for a printing service (phase C)."] },
+  { id: "a_boxes", ph: "A", title: "Two boxes: right and left", lead: "Many parts come as a mirrored pair. The right side is the one under your right hand.", panel: "boxes",
+    how: ["Label two boxes RIGHT and LEFT.", "Sort every printed part ending in _right / _left into its box as it arrives.", "Build one side completely, then the other: the left is the mirror image of every drawing in this guide.",
+      "The colour code, the same in every step and in the 3D views: {front|red} is the front and everything brake, {back|blue} the back (pilot side) and everything thrust, {out|green} the outside of a pod (the arm side), {in|violet} the inside (the console side)."],
+    notes: [["tip", "The drawings show the right side. Where a step says ×2, do it again on the left."]] },
+  // ---- B
+  { id: "b_order", ph: "B", title: "Order the parts", lead: "All four orders were placed on 11 October 2026. Tick each parcel off against the list as it arrives.", panel: "carts", mode: "proto",
+    how: ["Bastelgarage, Galaxus, Hornbach and Tevema: ordered.", "The printer comes in the Galaxus parcel: start printing as soon as it arrives (next phase)."] },
+  { id: "b_order_full", ph: "B", title: "Order the parts", lead: "Everything is in docs/BOM.md, grouped by Swiss shop. The springs and the damping grease take longest: order them first.", mode: "full",
+    how: ["Decide the sensors: pots (default, cheaper) or AS5600 magnetic encoders for the levers.",
+      "Decide the friction mode: springs on both sides (default), or a thrust that stays where you leave it (one TPU ring per lever, no thrust springs).",
+      "Order from the BOM, shop by shop."] },
+  // ---- C
+  { id: "c_package", ph: "C", title: "Slice and print", lead: "Every STL is already in its print orientation and fits the A1's 256 mm bed. A few need tree support (grip heads, pod lids): the ready plates set it for you.", panel: "printsettings",
+    how: ["Bambu A1: python tools/bambu_plates.py builds ready plates in build/plates/ (walls, infill, supports and brims set per part). Other printers: python tools/print_order.py --proto (first prototype) or python tools/print_order.py (full build) puts the STLs in build/, one folder per material, with a sheet of the settings of each part.",
+      "Print one pod and one arm first, and do the test fits (two steps on) before printing the rest.",
+      "0.2 mm layers, 0.4 mm nozzle, the settings in the table. About 60–80 h of printing for the prototype on an A1.",
+      "No printer? The same folder goes to a print service such as 3dmuscio.com or 11d.ch, but expect several hundred francs: they charge for machine time."],
+    notes: [["stop", "The arms (5 walls, 40 %) and the cranks (100 %) carry the lever loads. Set those per part in the slicer."],
+      ["test", "Ask for no extra hole or shrink compensation: the 22 mm bearing seats, the 8 mm bolt bores and the 6 mm pot holes must come out true."]] },
+  { id: "c_tick", ph: "C", title: "Tick off the prints", lead: "Tick each part as it comes off the bed or out of the box.", panel: "printlist" },
+  { id: "c_clean", ph: "C", title: "Clean up and test-fit", lead: "Do this for every printed part before assembly. It saves most of the frustration later.",
+    need: [{ k: "bearing", od: 22, n: 1, t: "608ZZ for the test" }],
+    tools: ["Drill bits 3.5 and 4.5 mm, turned by hand (hold the bit in the pliers if it slips)", "Deburring tool or craft knife", "Sandpaper 240 / 400"],
+    how: ["Remove the brim and any stringing. Deburr every edge that touches another part.",
+      "Run a 3.5 mm bit through every M3 clearance hole and a 4.5 mm bit through every M4 one, by hand. Leave the M3 pilot holes (where a screw cuts its own thread) alone.",
+      "Press a 608 bearing into each pod's outer wall and bulkhead. It should go in with firm thumb pressure."],
+    notes: [["test", "Bearing too tight: sand the bore lightly. Too loose: a drop of CA glue on the outer ring when you fit it."]] },
+  // ---- D
+  { id: "d_ide", ph: "D", title: "Set up the Arduino IDE", lead: "Flash and test the board on the bench first. A dead button is much easier to find now than inside a closed pod.", panel: "ide",
+    how: ["File → Preferences → Additional boards manager URLs: paste the XInput boards URL below.", "Boards Manager: install XInput AVR Boards.", "Library Manager: install XInput by David Madison."] },
+  { id: "d_upload", ph: "D", title: "Upload the test build", lead: "The plain Leonardo build talks to the Serial Monitor, so you can watch every input.",
+    need: [{ k: "board", n: 1, t: "Arduino Micro" }, { k: "cable", n: 1, t: "USB data cable" }],
+    how: ["Open firmware/PodWheel/PodWheel.ino.", "In config.h check ARM_IS_TOGGLE = true, and PCF_ADDR: 0x38 for a PCF8574AT module, 0x20 for a plain PCF8574T.",
+      "Select the ordinary Arduino Leonardo board and upload.", "Open the Serial Monitor at 115200 baud: raw values, angles and buttons scroll by."],
+    notes: [["stop", "Use a data cable. A charge-only cable powers the board and nothing shows up."]] },
+  { id: "d_bench", ph: "D", title: "Breadboard test", lead: "Wire the I/O module and one pot, and touch each input to GND.", panel: "breadboard",
+    need: [{ k: "module", n: 1, t: "PCF8574AT module" }, { k: "pot", n: 4, t: "10 kΩ pots" }, { k: "button", n: 1, t: "a button" }, { k: "toggle", n: 1, t: "ARM toggle" }],
+    how: ["PCF8574: VCC to 5 V, GND to GND, SDA to pin 2, SCL to pin 3.", "Touch each input P0–P7 to GND: its button bit flips in the monitor.",
+      "Pot: outer legs to 5 V and GND, wiper to A0. Turn it: the value moves. Repeat on A1–A3 with the other three pots.",
+      "Flip the toggle between P4 and GND: one bit, on and off."],
+    check: "Board, I/O module, all 4 pots, every button input and the toggle respond." },
+  // ---- E
+  { id: "e1_bearings", ph: "E", img: "e1_bearings", twice: true, title: "Press in the bearings",
+    need: [{ k: "bearing", od: 22, n: 2, t: "608ZZ 8 × 22 × 7" }], prints: ["pod_right", "bulkhead_x2"],
+    how: ["One 608 into the {out|outer wall, from outside}.", "One 608 into the loose bulkhead, on the bench, into the pocket on its {in|inboard face}. Keep the bulkhead out of the pod for now: the springs and the crank go in more easily without it.", "Both flush."],
+    notes: [["test", "Firm thumb pressure. Never hammer a bearing into a print."]] },
+  { id: "e2_springs", ph: "E", img: "e2_springs", twice: true, title: "Grease and load the return springs",
+    need: [{ k: "grease", n: 1, t: "Damping grease ~350 Pa·s" }, { k: "spring", od: 9, l: 36, w: 1.4, n: 1, c: "back", t: "Thrust spring D11975: 36 mm, thin 1.0 wire, soft" }, { k: "spring", od: 10, l: 34, w: 2.2, n: 1, c: "front", t: "Brake spring D12347Q: 34.4 mm, thick 1.4 wire, stiff" }],
+    prints: ["plunger_thrust_x2", "plunger_brake_x2", "spring_seat_x8"],
+    how: ["Sort the two plungers: the {back|thrust} one has the long neck (letter T on its head), the {front|brake} one the short neck (letter B). Plungers printed before 2026-10-22 have no letter: go by the neck.",
+      "Coat the thrust and brake pistons with the damping grease.", "Each tube takes, from the middle out: plunger, spring, seat.",
+      "{back|Thrust tube, at the back (pilot side)}: the soft 36 mm spring, thin wire. {front|Brake tube, at the front}: the stiff 34.4 mm spring, thick wire."],
+    notes: [["stop", "Don't skip the grease. Without it a released lever slams through idle into the brake stop."],
+      ["stop", "Don't swap the springs. {back|Soft: longer (36 mm), thinner wire (1.0), back tube.} {front|Stiff: shorter (34.4 mm), thicker wire (1.4), front tube.} Swapped, the stiff spring goes solid after ~5° and the lever never reaches the gate."]] },
+  { id: "e3_preload", ph: "E", img: "e3_preload", twice: true, title: "Pegs and preload screws",
+    need: [{ k: "screw", d: 3, l: 10, n: 2, t: "M3 × 10 pegs" }, { k: "screw", d: 5, l: 25, n: 1, c: "back", t: "M5 × 25, back" }, { k: "screw", d: 5, l: 35, n: 1, c: "front", t: "M5 × 35, front" }, { k: "nut", n: 2, t: "M5 nut" }],
+    how: ["Push each plunger in until its peg hole shows in the slot. Turn the M3 × 10 peg in until its head just touches the tube, then one turn back so it slides freely.", "Drop an M5 nut into the slot on top of the end of each tube: a corner down, it drops into its hex.",
+      "From outside the pod, turn the preload screw in through the nut until it touches the seat: {back|M5 × 25 at the back}, {front|M5 × 35 at the front}. The seat's cone faces the screw, its flat face the spring."],
+    notes: [["stop", "Never force a peg. On plungers with no T or B letter (printed before 2026-10-22) the hole stops halfway: stop as soon as the screw gets tight, with its head about 2 mm above the tube. Forcing it on split a brake piston."]] },
+  { id: "e4_crank", ph: "E", img: "e4_crank", twice: true, title: "Crank plate and spacer",
+    need: [{ k: "bearing", od: 10, n: 1, t: "623ZZ roller" }, { k: "screw", d: 3, l: 16, n: 1, t: "M3 × 16 axle" }, { k: "grease", n: 1, t: "A dab of grease" }],
+    prints: ["crank_ring_x2", "crank_right", "spacer_x2", "bulkhead_x2"],
+    notes: [["stop", "Nothing may stick out of the plate's outer face: it runs 0.5 mm from the outer wall."], ["tip", "Leave the bulkhead screws loose until the bolt is in (next steps): the bolt lines up the two bearings, then you tighten them."]],
+    how: ["Ring first: a dab of grease on one face of the short printed ring, then stick it inside the {out|outer wall}'s round hole onto the bearing's inner ring, centred on the hole (look through the bearing from outside).",
+      "623 roller on the M3 × 16, screwed into the crank plate from the roller side (no nut) until the roller sits on the small boss and still spins.",
+      "Drop the plate into the bay a millimetre away from the wall (the ring stands 0.5 mm proud), roller down between the two plunger heads ({back|thrust} behind it, {front|brake} in front). Then push it out against the ring.",
+      "Bulkhead in: two M3 nuts into the slots in its foot, then slide it down between the two rails, bearing towards the {in|pot}. Two M3 × 10 up through the floor into the nuts, a few turns only.",
+      "Drop the spacer in between the crank plate and the {in|bulkhead bearing}."] },
+  { id: "e10_gate", ph: "E", img: "e10_gate", twice: true, title: "Afterburner gate", lead: "Load the gate insert on the bench, then screw it to the outer wall, before the lever.",
+    need: [{ k: "bearing", od: 10, n: 1, t: "623ZZ roller" }, { k: "screw", d: 3, l: 10, n: 1, t: "M3 × 10 axle" }, { k: "spring", od: 7.5, l: 16, w: 1.6, n: 1, t: "Gate spring D12098E" }, { k: "screw", d: 3, l: 16, n: 4, t: "M3 × 16 (2 stop pins, 2 for the insert)" }, { k: "screw", d: 4, l: 12, n: 1, t: "M4 × 12" }, { k: "nut", n: 1, t: "M4 nut" }],
+    prints: ["gate_insert_right", "click_legs_x4", "spring_seat_x8"],
+    how: ["Slide the M4 nut into the slot at the insert's outer end.",
+      "623 roller on the M3 × 10 through both cheeks of a click plunger (no nut), head on the {out|outer side}.",
+      "From the insert's open (inner) end: a seat, the gate spring, then the plunger, base first, its axle head running in the side slot.",
+      "Push the plunger in past the two small holes and screw the two M3 × 16 stop pins in from the {out|outer side}. Let go: the plunger rests on them.",
+      "M4 × 12 in from the outer end, all the way: that is the designed preload.",
+      "Insert onto the pod's outer wall, below the pivot: its two pegs into the two holes, then 2 × M3 × 16 through the ears into the wall."],
+    notes: [["stop", "Do this before the lever goes on: the arm's cam covers the insert's open end."]],
+    check: "Push the roller in with a finger: it springs back onto the pins. The insert sits flat on the wall." },
+  { id: "e5_pivot", ph: "E", img: "e5_pivot", twice: true, title: "Slide in the lever",
+    need: [{ k: "bolt", d: 8, l: 80, n: 1, t: "M8 × 80 hex bolt" }, { k: "washer", n: 1, t: "M8 washer" }], prints: ["arm_right"],
+    how: ["Bolt head into the hex pocket on the arm's {out|outer face}.", "From {out|outside}, slide arm and bolt through the washer, the outer bearing, the ring, the crank plate, the spacer and the {in|inner bearing}.", "Now tighten the two bulkhead screws under the pod: the bolt holds the bearings in line."],
+    notes: [["tip", "Friction mode: the TPU friction_ring replaces the washer, and the thrust spring and plunger stay out."]] },
+  { id: "e6_pins", ph: "E", img: "e6_pins", twice: true, title: "Drive pins",
+    need: [{ k: "screw", d: 4, l: 35, n: 2, t: "M4 × 35, 8.8 steel" }],
+    how: ["Slide the two M4 × 35 through the arm and the arc slots, then push them through the snug plain holes in the crank plate, heads down in the arm. Push, never screw: they only turn the plate and are the lever's stops, and a thread cut into the plate would pull it off the wall. The cap holds them in later."],
+    notes: [["stop", "8.8 steel, not stainless. These pins are the hard stops."], ["tip", "Too tight to push? Run a 4 mm drill through the crank plate's hole by hand, then try again."]] },
+  { id: "e9_click", ph: "E", img: "e9_click", twice: true, title: "Idle click", lead: "Before the coupler: the click plunger drops into its sleeve from above.",
+    need: [{ k: "bearing", od: 10, n: 1, t: "623ZZ roller" }, { k: "screw", d: 3, l: 10, n: 1, t: "M3 × 10 axle" }, { k: "spring", od: 8, l: 13, w: 1.2, n: 1, t: "Click spring D11742" }, { k: "screw", d: 4, l: 12, n: 1, t: "M4 × 12" }, { k: "nut", n: 1, t: "M4 nut" }],
+    prints: ["click_legs_x4", "spring_seat_x8"],
+    how: ["M4 nut into the trap on top of the pillar under the sleeve.", "M4 × 12 in from underneath, a few turns only.",
+      "623 roller in a click plunger: the M3 × 10 screwed through both cheeks, no nut, head {in|towards the pot}.", "A seat (cone down, towards the screw), the click spring, then the plunger, roller up, into the sleeve."],
+    notes: [["stop", "Do this before the coupler: once the coupler disc is on, there's no room left to drop the plunger in."]] },
+  { id: "e7_coupler", ph: "E", img: "e7_coupler", twice: true, title: "Nyloc and coupler",
+    need: [{ k: "washer", n: 1, t: "M8 washer" }, { k: "nyloc", n: 1, t: "M8 nyloc" }, ], prints: ["coupler_right"],
+    tools: ["13 mm spanner"],
+    check: "No in-and-out play in the arm, the arm still turns freely, and the lever clicks into idle. A sheet of paper slides between the crank plate and the outer wall, at its top and at its bottom.",
+    how: ["M8 washer onto the bolt's end, against the {in|bulkhead bearing}. Then the nyloc: hold the arm still (the drive pins stop it turning round) and tighten the nyloc firmly with the 13 mm spanner, from the side where the walls are low. It also clamps the crank plate between the ring and the spacer: that is what holds it square.",
+      "Lever at idle. Press the click roller down with a finger and slide the coupler onto the bolt, disc first, cap last: its 12-point pocket goes over the nyloc.",
+      "Try it at each of its 12 positions (every 30°): stop where the roller drops into the notch at the bottom of the disc.",
+      "If no position lands the notch on the roller: pull the coupler off, tighten the nyloc a little more (never loosen it), try again. At most 30° more.",
+      "Turn the click's M4 × 12 up from underneath until the lever clicks crisply into idle."],
+    notes: [["tip", "The coupler doesn't tighten anything: the nyloc clamps the stack, the coupler only rides on its hex. Its grubs (until 2026-10-24) stripped the PETG and let it slip under the click."],
+      ["stop", "To set it again later, the pot has to come out of its wall first, so the coupler can slide off the nyloc."]] },
+  { id: "e8_pot", ph: "E", img: "e8_pot", twice: true, title: "Lever pot",
+    need: [{ k: "pot", n: 1, t: "10 kΩ pot, 15 mm shaft" }, { k: "grub", n: 1, t: "M3 × 3 grub" }],
+    how: ["Lever at idle. Turn the pot shaft to its centre.", "Fit the pot through the pot wall, shaft into the coupler.", "Tighten the grub screw in the hub."],
+    notes: [["tip", "AS5600 build: the magnet goes into the coupler before the coupler goes on, and the board drops into its pocket, chip towards the coupler."]] },
+  { id: "e_magnets", ph: "E", mode: "full", twice: true, title: "Magnets for the shell", lead: "The nacelles snap onto these later.",
+    need: [{ k: "magnet", n: 2, t: "10 × 3 mm magnet" }, { k: "glue", n: 1, t: "CA glue" }],
+    how: ["Glue two magnets into the two pockets on the pod's outer wall, under the arm, on your side. Flush.", "Mark which face is out with a felt pen: the nacelle magnets must attract these."] },
+  { id: "e_feel", ph: "E", twice: true, title: "Check the feel", lead: "Before you close anything, tune the lever by hand.", panel: "feel",
+    how: ["Move the lever and let go: it returns to idle and clicks.", "More preload on the back screw: stiffer thrust. On the front screw: harder brake.", "Not settling exactly at idle: back the click screw off a little."],
+    check: "Idle click, a clear wall at 40°, a stiffer brake than thrust, and the lever comes home every time." },
+  { id: "e11_cap", ph: "E", img: "e11_cap", twice: true, title: "Cap the pivot", lead: "Only once everything works: the cap hides the bolt head for good.",
+    need: [{ k: "glue", n: 1, t: "CA glue" }], prints: ["arm_cap_x2"], mode: "full",
+    how: ["Glue the silver cap over the bolt head."] },
+  // ---- F
+  { id: "f5_dress", ph: "F", img: "f5_dress", twice: true, mode: "full", title: "Dress the grip",
+    need: [{ k: "glue", n: 1, t: "CA glue" }], prints: ["grip_ring_x2", "grip_collar_x2", "grip_nozzle_x2"],
+    how: ["Red ring over the grip's inner flange (head end), a drop of CA under it.", "Silver collar over the outer flange.", "Silver nozzle on the flat outer end, centred.", "Let it cure before the grip takes any twist."],
+    notes: [["test", "Slide ring and collar on dry first: they should go over the flanges with a light push."]] },
+  { id: "f_harness", ph: "F", twice: true, title: "Thread the harness", lead: "8 wires per side, from the console up to the grip head.", panel: "harness",
+    need: [{ k: "ribbon", n: 1, t: "Ribbon, 28 AWG" }],
+    how: ["Peel off one 10-wire strip of ribbon cable and pull off two wires: 8 left.", "Thread it up through the arm: in at the exit hole on the arm's inner face, out at the top of the peg."] },
+  { id: "f1_buttons", ph: "F", img: "f1_buttons", twice: true, title: "Thumb button and trigger",
+    need: [{ k: "button", n: 2, t: "16 mm push button" }], prints: ["grip_head_right"],
+    how: ["Trigger in the {front|front flat} of the head; reach its nut through the big opening on the {in|inboard side}.", "Thumb button in the {in|inboard cap} (v0.7: no top button).", "Solder each to its harness wire and GND."] },
+  { id: "f2_haptics", ph: "F", img: "f2_haptics", twice: true, mode: "full", title: "Rumble motor",
+    need: [{ k: "module", n: 1, t: "Coin vibration motor" }, { k: "glue", n: 1, t: "CA glue" }], prints: ["motor_sleeve_x2"],
+    how: ["Coin motor on the red (+) and purple (−) wires, 100 nF across them.", "Glue it into the pocket at the bottom of the motor sleeve.", "Push the sleeve down the axle."] },
+  { id: "f3_pot", ph: "F", img: "f3_pot", twice: true, title: "Twist pot and retainer",
+    need: [{ k: "pot", n: 1, t: "10 kΩ pot" }, { k: "screw", d: 3, l: 10, n: 2, t: "M3 × 10" }], prints: ["grip_retainer_x2", "motor_sleeve_x2"],
+    how: ["Prototype: slide the empty motor sleeve down the axle first, it keeps the wires off the grip.", "Cut off the pot's pins and solder the leads straight onto the board's pads.", "Push the pot into the axle tip, shaft out, its board in the slot underneath the tip. The board stops the body turning, so snap off the small anti-rotation tab.", "Leads down the axle, retainer over the bushing, pot nut, retainer onto the axle tip with 2 × M3."] },
+  { id: "f4_grip", ph: "F", img: "f4_grip", twice: true, title: "Centring springs and grip",
+    need: [{ k: "spring", od: 5.4, l: 11, w: 1, n: 2, t: "Twist spring D21050 (soft)" }, { k: "grub", n: 1, t: "M3 × 3 grub" }], prints: ["grip_right", "pot_hub_x2", "twist_shims"],
+    how: ["In each end of the arc groove on the head face: a spring shim (start with the 3.5 mm ones), then a soft twist spring.", "Push the PETG pot hub into the hex pocket at the grip's closed end, through the bore.", "Centre the pot shaft. Slide the grip on: line a gap between its bore ribs up with each of the retainer's 2 screw heads; its tab drops between the springs, the shaft goes into the hub.", "Turn the grip until the hub's hole shows through the side hole; tighten the M3 × 3 grub through it."],
+    check: "Twist the grip and let go: it centres. The twist does not move the lever." },
+  { id: "f6_head", ph: "F", img: "f6_head", twice: true, title: "Head onto the arm",
+    need: [{ k: "screw", d: 3, l: 12, n: 2, t: "M3 × 12 (neck)" }, { k: "screw", d: 3, l: 10, n: 4, t: "M3 × 10 (cap)" }], prints: ["grip_head_cover_right"],
+    how: ["Slide the head down onto the arm's peg; its neck wraps the top of the arm. Keep the harness clear.", "Fit 2 × M3 × 12 through the neck into the arm's {back|back} and {front|front} edges. Right arm printed before 2026-10-21: drill each pilot first, 2.5 mm, 10 mm deep, through the head's holes.", "Screw on the inboard cap with its thumb button, 4 × M3 × 10."] },
+  // ---- G
+  { id: "g1_board", ph: "G", img: "g1_board", title: "Board, I/O module and USB",
+    lead: "Everything sits on one breadboard stuck to the console floor; the USB cable is clamped at the rear wall.",
+    need: [{ k: "board", n: 1, t: "Half breadboard, adhesive back" }, { k: "board", n: 1, t: "Arduino Micro" }, { k: "module", n: 1, t: "PCF8574 module" },
+      { k: "cable", n: 1, t: "USB data cable (micro-USB)" }, { k: "screw", d: 3, l: 10, n: 2, t: "M3 × 10 (clamp)" }],
+    prints: ["console", "usb_base", "usb_cap"],
+    how: ["Clip one power rail off the breadboard at its dovetail tabs. Keep the other for 5 V and GND.",
+      "Arduino Micro across the centre channel, USB end to the rear, about 9 mm in from the breadboard's rear edge: the plug needs that room to bend down to the clamp.",
+      "PCF8574 module face down in front of it, its pin row across the strips. Straighten right-angle pins first.",
+      "Peel the backing and stick the breadboard to the console floor, centred, its rear edge 2 mm in front of the two ribs at the back.",
+      "Push the micro-USB plug in from outside through the rear window and into the Arduino. Lay the cable in the clamp base's groove, slide the base down over the two ribs against the wall, cap on, 2 × M3 × 10."],
+    check: "Tug the cable from outside: the clamp takes it and the Arduino doesn't move.",
+    notes: [["stop", "Never put the PCF8574's pin row along a strip: VCC, GND, SDA and SCL would all short together."],
+      ["tip", "Full build: the cut-down stripboard with the two motor drivers goes in here too (docs/WIRING.md)."]] },
+  { id: "g2_panel", ph: "G", img: "g2_panel", mode: "proto", title: "Button panel",
+    need: [{ k: "button", n: 7, t: "16 mm buttons" }, { k: "led", n: 1, t: "5 mm red LED" }], prints: ["console_panel"],
+    how: ["Fit the 7 buttons: the D-pad (UP, DOWN, LEFT, RIGHT), START, VIEW and CIRCLE.", "LED into its hole from below, next to ARMED.", "Leave the panel off the console until the wiring is done (phase H)."] },
+  { id: "g3_toggle", ph: "G", img: "g3_toggle", mode: "proto", title: "ARM toggle and guard",
+    need: [{ k: "toggle", n: 1, t: "MTS-102 toggle" }], prints: ["shell_arm_guard"],
+    how: ["Toggle from below, through the 6.4 mm hole.", "The guard over the bushing on top, a fin either side of the lever.", "The toggle's M6 nut on top clamps both.", "Lever up the panel = armed."] },
+  { id: "g_lid", ph: "G", mode: "full", title: "Leave the lid plain", lead: "With the shell, every control lives in the shell: the console gets the plain lid.",
+    prints: ["console_lid"],
+    how: ["Nothing goes on console_lid. The buttons, toggle, LED and OLED are fitted to the shell in phase I.", "The lid goes on in phase H, after the wiring."] },
+  // ---- H
+  { id: "h1_join", ph: "H", img: "h1_join", title: "Join the pods to the console",
+    need: [{ k: "screw", d: 4, l: 12, n: 6, t: "M4 × 12" }, { k: "nut", n: 6, t: "M4 nut" }],
+    how: ["Feed each pod's harness through the Ø20 hole into the console.", "Bolt each pod to the console side: 3 × M4 × 12 and nut."] },
+  { id: "h_wire", ph: "H", title: "Wire it", lead: "Every pin, in one table. Buttons go input → button → GND.", panel: "pins",
+    need: [{ k: "glue", n: 1, t: "Heat-shrink" }, { k: "led", n: 1, t: "LED + 330 Ω" }],
+    how: ["Pots: outer legs to 5 V and GND, wiper to its pin, a 100 nF capacitor from wiper to GND.", "Grip buttons straight to their pins. Console buttons and the toggle to the PCF8574.", "LED: pin 1 → 330 Ω → LED → GND."],
+    notes: [["tip", "Full build: bring three harnesses out through the lid slots now (left cheek, right cheek, front strip), each ending in a Dupont or JST connector so the shell lifts off later."]] },
+  { id: "h3_lids", ph: "H", img: "h3_lids", title: "Lids and feet",
+    need: [{ k: "screw", d: 3, l: 10, n: 4, t: "M3 × 10 (console panel or lid)" }, { k: "screw", d: 3, l: 12, n: 8, t: "M3 × 12 (pod lids)" }, { k: "feet", n: 12, t: "Rubber feet" }],
+    prints: ["pod_lid_right", "pod_lid_left"],
+    how: ["Screw on the console panel (prototype) or console lid (full build).", "Screw on the two pod lids: each brings the upper half of the pod's walls, its edge goes over the body's lip, and its two ribs drop over the pot wall and the bulkhead.", "Stick the rubber feet under the pods and the console."] },
+  { id: "h_flash", ph: "H", title: "Flash it as an Xbox controller", panel: "flash",
+    how: ["Tools → Board: Arduino Leonardo w/ XInput. Upload.", "When the IDE says Uploading…, short RST to GND twice quickly.", "Win + R, joy.cpl: an Xbox 360 Controller appears."],
+    notes: [["test", "Nothing in joy.cpl: the board isn't flashed as XInput, or the cable is charge-only."]] },
+  { id: "h_cal", ph: "H", title: "Calibrate", panel: "calibrate",
+    how: ["Hold VIEW, then hold START too, for 3 s: the LED blinks fast.", "Push both levers fully forward and back. Twist both grips both ways.", "Let go, levers at idle, press START."],
+    check: "One beep or buzz = saved. Three = an axis didn't move far enough: move it and press START again." },
+  { id: "h_preflight", ph: "H", title: "Pre-flight check", lead: "The start-up ritual. With the levers at idle, press the D-pad in a circle.", panel: "preflight",
+    how: ["Levers at idle.", "Press UP, RIGHT, DOWN, LEFT, less than a second apart."],
+    check: "The LED blinks three times: all systems go." },
+  // ---- I (full)
+  { id: "i_paint", ph: "I", mode: "full", title: "Paint the shell", lead: "Optional. Do it now: the parts are easier to handle loose.",
+    how: ["Mask between the engraved grooves on the cheek tops and roof plate with 1 mm tape; paint the yellow stripes.", "Paint the two recesses on the control strip light blue.", "Camo, a dark wash in the panel lines, dry-brush silver on the edges. Let it cure.", "Glue the 2 knobs on the control strip, left and right of the blue lights."] },
+  { id: "i_magnets", ph: "I", mode: "full", title: "Nacelle magnets",
+    need: [{ k: "magnet", n: 4, t: "10 × 3 mm magnet" }, { k: "glue", n: 1, t: "CA glue" }], prints: ["shell_nacelle_right", "shell_nacelle_left"],
+    how: ["Glue 2 magnets into the rail of each nacelle.", "Before the glue sets, hold the nacelle against its pod: it must attract."],
+    notes: [["stop", "If it repels, flip that magnet now. Once set, it stays."]] },
+  { id: "i4_shell", ph: "I", img: "i4_shell", mode: "full", title: "Join the shell",
+    need: [{ k: "screw", d: 3, l: 8, n: 8, t: "M3 × 8" }], prints: ["shell_bridge", "shell_cheek_right", "shell_cheek_left", "shell_link_x4"],
+    how: ["Lay the bridge and both cheeks upside down on a soft cloth, seams together.", "Screw the 4 link plates across the seams onto the posts inside: 2 per seam, 2 × M3 × 8 each."],
+    notes: [["test", "Not built yet: check the link plates line up before you drive the screws."]] },
+  { id: "i_screen", ph: "I", mode: "full", title: "Screen and roof",
+    need: [{ k: "screw", d: 2, l: 6, n: 4, t: "M2 × 6" }, { k: "screw", d: 3, l: 12, n: 4, t: "M3 × 12" }, { k: "screw", d: 3, l: 10, n: 4, t: "M3 × 10" }], prints: ["shell_screen_insert", "shell_bezel", "shell_roof_plate"],
+    how: ["OLED onto the back of the screen insert with 4 × M2 × 6.", "Insert, then bezel, onto the screen face: 4 × M3 × 12, nuts inside.", "Roof plate: 4 × M3 × 10."] },
+  { id: "i_controls", ph: "I", mode: "full", title: "Controls into the shell",
+    need: [{ k: "button", n: 7, t: "16 mm buttons" }, { k: "toggle", n: 1, t: "ARM toggle" }, { k: "led", n: 1, t: "LED" }], prints: ["shell_surround_sq_x5", "shell_surround_rd_x2", "shell_arm_guard"],
+    how: ["Left cheek: the 4 D-pad buttons, an orange square surround under each flange.", "Right cheek: CIRCLE at the top with the red surround; VIEW and START below with the blue round ones.",
+      "Control strip: the ARM toggle from inside, the red guard outside (fins either side of the lever), the nut on top. The LED in the hole above it.",
+      "Wire the contact that closes when the lever is UP as ARM. Wire everything to the three harness connectors."],
+    notes: [["test", "About 26 mm of room behind the cheek faces: use short 16 mm buttons."]] },
+  { id: "i8_fit", ph: "I", img: "i8_fit", mode: "full", title: "Lower the shell on",
+    need: [{ k: "screw", d: 3, l: 30, n: 4, t: "M3 × 30" }],
+    how: ["Pod lids on. Plug in the three shell harnesses.", "Lower the shell over the controller: the arms pass through the gaps.", "Bolt each cheek down through its two holes, M3 × 30 through the lid into the pod's lid boss. They replace those 4 lid screws.", "The USB cable leaves through the opening at the bottom of the rear wall."] },
+  { id: "i9_nacelles", ph: "I", img: "i9_nacelles", mode: "full", title: "Snap on the nacelles",
+    how: ["Push each nacelle onto its pod under the arm until the magnets snap the rail on.", "Its rubber feet should touch the desk together with the pods' feet."],
+    notes: [["tip", "If you calibrated without the shell's buttons connected, calibrate again now."]] },
+  // ---- J
+  { id: "j_mount", ph: "J", img: "j", title: "Fix it down", lead: "Not optional. At full brake each hand pushes about 9 N, 25 cm above the desk.",
+    need: [{ k: "clamp", n: 2, t: "Screw clamp ~150 mm" }],
+    how: ["Each pod has an ear under the arm: an M6 bolt into a rig, a wood screw, or a clamp over the desk edge.", "Two ears are enough.", "Height: hands about 25 cm above the surface. On a tray at elbow height minus 25 cm, your forearms stay level."] },
+  { id: "j_race", ph: "J", title: "Race", panel: "ramjet",
+    how: ["In Galactic Racer it is an Xbox 360 controller: the default controls work. Set the game's deadzones to minimum.",
+      "Flip ARM up: one R3 press, the game arms the ramjet, the ARMED LED lights.", "Shove a lever through the gate to fire it. Flip ARM down to disarm."],
+    notes: [["tip", "If the game ever disarms on its own while the switch is still up: hold VIEW and flip the switch. That re-aligns it without sending a press."]] },
+  // ---- K
+  { id: "k_trouble", ph: "K", title: "Troubleshooting", panel: "trouble" },
+];
+
+// ------------------------------------------------------------ panels (steps without a drawing)
+const CARTS = [
+  ["Bastelgarage", "bastelgarage.ch", "4 pots, 12 buttons, MTS-102 toggle, PCF8574 module, LED, resistors, capacitors, ribbon, heat-shrink, M3 screws and grubs, Loctite 243", "CHF 138.70"],
+  ["Galaxus", "galaxus.ch", "Arduino Micro, USB cable, 6 × 623ZZ, 4 × 608ZZ, 2 clamps, Tamiya 300 000 cSt diff oil (the damping grease); Bambu Lab A1 printer, 2 kg PETG HF grey, 1 kg TPU 95A black", "CHF 462.77"],
+  ["Hornbach", "hornbach.ch", "M4, M5 and M8 screws, nylocs, nuts, M8 washers, bumper feet; tools: HSS drill set 1–10 mm, 6 × 7 mm spanner, flat pliers", "CHF 98.40"],
+  ["Tevema (NL)", "webshop.tevema.com", "The springs: D11975 ×3, D12347Q ×3, D11742 ×3, D21050 ×5, D12098E ×3", "€ 98.06 incl. shipping"],
+];
+const PINS = [
+  ["A0", "Left lever pot wiper"], ["A1", "Right lever pot wiper"], ["A2", "Left twist pot wiper"], ["A3", "Right twist pot wiper"],
+  ["6", "Right grip thumb"], ["0", "Right grip trigger"], ["7", "Left grip thumb"], ["8", "Left grip trigger"],
+  ["2 / 3", "SDA / SCL to the PCF8574"], ["1", "LED via 330 Ω"], ["9 / 10", "Motor drivers (full build)"], ["VCC / GND", "5 V and GND buses"],
+];
+const PCF = [["P0", "UP"], ["P1", "DOWN"], ["P2", "LEFT"], ["P3", "RIGHT"], ["P4", "ARM toggle"], ["P5", "START"], ["P6", "CIRCLE"], ["P7", "VIEW"]];
+const TROUBLE = [
+  ["LED double-blinks, console buttons dead", "PCF8574 not found on I2C", "Check SDA/SCL (pins 2/3) and PCF_ADDR (0x38 / 0x20)"],
+  ["LED blinks slowly", "Never calibrated", "Calibrate (phase H)"],
+  ["Three buzzes at calibration", "An axis didn't move far enough, or a lever wasn't at idle on START", "Move it, press START again"],
+  ["Lever doesn't come back to idle exactly", "Click preload too high", "Back the click screw off"],
+  ["Released lever swings into brake", "No or too little damping grease", "Regrease the pistons"],
+  ["No wall at the gate", "Gate preload too low", "Gate screw in 1–2 turns more"],
+  ["Pitch drifts when you twist and push", "Twist springs too stiff", "Use the soft 0.4 mm-wire springs"],
+  ["ARM state and the game disagree", "The game disarmed by itself", "Hold VIEW and flip the toggle"],
+  ["Windows doesn't see an Xbox controller", "Not flashed as XInput, or a charge-only cable", "Flash again, use a data cable"],
+  ["Nacelle falls off", "A magnet glued the wrong way round", "Flip it"],
+];
+
+function Panel({ kind, mode }) {
+  if (kind === "tools") {
+    const T = [["iron", "Soldering iron, solder"], ["cutters", "Side cutters, wire stripper"], ["meter", "Multimeter"], ["hex", "Hex keys 1.5 – 4 mm"],
+      ["spanner", "7 mm spanner + flat pliers (M4 nuts)"], ["drill", "Drill bits 3.5, 4.5, 8 mm, turned by hand"], ["knife", "Deburring tool, sandpaper 240/400"],
+      ["glue", "CA glue, cotton buds"], ["printer", mode === "proto" ? "Printer or a print service" : "Printer, 220 × 220 mm bed"], ["pc", "PC with the Arduino IDE"]];
+    return html`<div className="toolgrid">${T.map(([k, t]) => html`<div className="tool" key=${k}><${Tool} k=${k}/><span>${t}</span></div>`)}</div>`;
+  }
+  if (kind === "boxes") {
+    return html`<div className="diagram"><svg viewBox="0 0 640 220" aria-label="Two boxes, right and left">
+      <g fill="#fff" stroke="#15171c" strokeWidth="2.2" strokeLinejoin="round">
+        <path d="M60 80 L250 80 L280 60 L90 60 Z" fill="#ffd29c"/><path d="M60 80 L60 190 L250 190 L250 80 Z"/><path d="M250 80 L280 60 L280 170 L250 190 Z" fill="#eef0f3"/>
+        <path d="M360 80 L550 80 L580 60 L390 60 Z" fill="#ffd29c"/><path d="M360 80 L360 190 L550 190 L550 80 Z"/><path d="M550 80 L580 60 L580 170 L550 190 Z" fill="#eef0f3"/>
+      </g>
+      <text x="155" y="146" textAnchor="middle" fontFamily="Archivo, Arial Narrow, sans-serif" fontWeight="900" fontSize="34" fill="#15171c">LEFT</text>
+      <text x="455" y="146" textAnchor="middle" fontFamily="Archivo, Arial Narrow, sans-serif" fontWeight="900" fontSize="34" fill="#15171c">RIGHT</text>
+      <text x="155" y="40" textAnchor="middle" fontFamily="JetBrains Mono, monospace" fontSize="14" fill="#4a505c">*_left</text>
+      <text x="455" y="40" textAnchor="middle" fontFamily="JetBrains Mono, monospace" fontSize="14" fill="#4a505c">*_right</text>
+    </svg></div>`;
+  }
+  if (kind === "carts") {
+    return html`<div className="tbl"><table><thead><tr><th>Shop</th><th>What's in the cart</th><th className="r">Total</th></tr></thead><tbody>
+      ${CARTS.map(([s, u, w, t]) => html`<tr key=${s}><td><b>${s}</b><br/><a href=${"https://" + u} target="_blank" rel="noopener">${u}</a></td><td>${w}</td><td className="r"><b>${t}</b></td></tr>`)}
+    </tbody></table></div>`;
+  }
+  if (kind === "printsettings") {
+    return html`<div className="tbl"><table><thead><tr><th>Material</th><th>Parts</th><th className="r">Walls</th><th className="r">Infill</th></tr></thead><tbody>
+      <tr><td><b>PETG</b></td><td>pods, couplers, plungers, seats, grip heads, retainers, console${mode === "proto" ? ", panel, guard" : ""}</td><td className="r">4</td><td className="r">30 %</td></tr>
+      <tr><td><b>PETG</b></td><td>arms</td><td className="r">5</td><td className="r">40 %</td></tr>
+      <tr><td><b>PETG</b></td><td>cranks</td><td className="r">5</td><td className="r">100 %</td></tr>
+      <tr><td><b>TPU 95A</b></td><td>the 2 grips, slow (20–25 mm/s)</td><td className="r">3</td><td className="r">20 %</td></tr>
+      ${mode === "full" ? html`<tr><td><b>PLA</b></td><td>shell bridge, cheeks (brim), nacelles at 8 %</td><td className="r">3</td><td className="r">10 %</td></tr>
+      <tr><td><b>PLA</b></td><td>trim: lid, roof, bezel, insert, guard, surrounds, knobs, links, grip dressing, caps, covers</td><td className="r">3</td><td className="r">20 %</td></tr>` : null}
+    </tbody></table></div>`;
+  }
+  if (kind === "printlist") return html`<${PrintList} mode=${mode}/>`;
+  if (kind === "ide") {
+    const url = "https://raw.githubusercontent.com/dmadison/ArduinoXInput_Boards/master/package_dmadison_xinput_index.json";
+    return html`<div className="panel"><h4 style=${{ margin: "0 0 8px" }}>Boards manager URL</h4><${Copy} text=${url}/></div>`;
+  }
+  if (kind === "breadboard" || kind === "pins") {
+    return html`<div style=${{ display: "grid", gap: "14px" }}>
+      <div className="diagram"><svg viewBox="0 0 720 300" aria-label="Wiring: Arduino Micro, PCF8574 module and a pot">
+        <g fontFamily="JetBrains Mono, monospace" fontSize="13" fill="#15171c">
+          <rect x="30" y="60" width="200" height="180" rx="8" fill="#9fc0e8" stroke="#15171c" strokeWidth="2"/>
+          <text x="130" y="52" textAnchor="middle" fontFamily="Archivo, Arial Narrow, sans-serif" fontWeight="800" fontSize="16">ARDUINO MICRO</text>
+          ${[["5V", 90], ["GND", 120], ["2 SDA", 150], ["3 SCL", 180], ["A0", 210]].map(([t, y]) => html`<g key=${t}><circle cx="230" cy=${y} r="5" fill="#fff" stroke="#15171c" strokeWidth="2"/><text x="218" y=${y + 4} textAnchor="end">${t}</text></g>`)}
+          <rect x="440" y="40" width="190" height="200" rx="8" fill="#a9d9b8" stroke="#15171c" strokeWidth="2"/>
+          <text x="535" y="32" textAnchor="middle" fontFamily="Archivo, Arial Narrow, sans-serif" fontWeight="800" fontSize="16">PCF8574 MODULE</text>
+          ${[["VCC", 90], ["GND", 120], ["SDA", 150], ["SCL", 180]].map(([t, y]) => html`<g key=${t}><circle cx="440" cy=${y} r="5" fill="#fff" stroke="#15171c" strokeWidth="2"/><text x="452" y=${y + 4}>${t}</text></g>`)}
+          ${PCF.map(([p, b], i) => html`<g key=${p}><circle cx="630" cy=${58 + i * 22} r="4" fill="#fff" stroke="#15171c" strokeWidth="2"/><text x="618" y=${62 + i * 22} textAnchor="end">${p}</text><text x="642" y=${62 + i * 22} fontSize="11">${b}</text></g>`)}
+          <path d="M235 90 H440" stroke="#c0322b" strokeWidth="3" fill="none"/>
+          <path d="M235 120 H440" stroke="#15171c" strokeWidth="3" fill="none"/>
+          <path d="M235 150 H440" stroke="#2a62c9" strokeWidth="3" fill="none"/>
+          <path d="M235 180 H440" stroke="#d9a400" strokeWidth="3" fill="none"/>
+          <circle cx="330" cy="262" r="20" fill="#fff" stroke="#15171c" strokeWidth="2"/><path d="M330 262 L342 250" stroke="#15171c" strokeWidth="3"/>
+          <text x="372" y="266">10 kΩ pot</text>
+          <path d="M235 210 H290 V280 H330 V282" stroke="#1f8a4c" strokeWidth="3" fill="none"/>
+          <path d="M300 90 V246 H310" stroke="#c0322b" strokeWidth="2" strokeDasharray="5 4" fill="none"/>
+          <path d="M360 120 V246 H350" stroke="#15171c" strokeWidth="2" strokeDasharray="5 4" fill="none"/>
+          <text x="300" y="300" fontSize="11" fill="#4a505c">outer legs: 5 V and GND · wiper: A0 · 100 nF wiper → GND</text>
+        </g></svg></div>
+      ${kind === "pins" ? html`<div style=${{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: "14px" }}>
+        <div className="tbl"><table><thead><tr><th>Arduino pin</th><th>Goes to</th></tr></thead><tbody>${PINS.map(([p, t]) => html`<tr key=${p}><td><code>${p}</code></td><td>${t}</td></tr>`)}</tbody></table></div>
+        <div className="tbl"><table><thead><tr><th>PCF8574</th><th>Button (other leg → GND)</th></tr></thead><tbody>${PCF.map(([p, t]) => html`<tr key=${p}><td><code>${p}</code></td><td>${t}</td></tr>`)}</tbody></table></div>
+      </div>` : null}
+    </div>`;
+  }
+  if (kind === "feel") {
+    return html`<div className="diagram"><svg viewBox="0 0 640 300" aria-label="Lever travel: brake, idle click, thrust, the gate at 40 degrees, afterburner">
+      <g fontFamily="Archivo, Arial Narrow, sans-serif" fill="#15171c">
+        <path d="M320 260 m-200 0 a200 200 0 0 1 400 0" fill="none" stroke="#d9dde3" strokeWidth="26"/>
+        ${(() => { const P = (deg, r = 200) => { const a = Math.PI / 180 * (90 - deg); return [320 + r * Math.cos(a), 260 - r * Math.sin(a)]; };
+          const arc = (a0, a1, col) => { const [x0, y0] = P(a0), [x1, y1] = P(a1); return html`<path d=${`M${x0} ${y0} A200 200 0 0 1 ${x1} ${y1}`} fill="none" stroke=${col} strokeWidth="26"/>`; };
+          const tick = (deg, lab, sub) => { const [x0, y0] = P(deg, 178), [x1, y1] = P(deg, 228), [tx, ty] = P(deg, 250); return html`<g key=${lab}><line x1=${x0} y1=${y0} x2=${x1} y2=${y1} stroke="#15171c" strokeWidth="3"/><text x=${tx} y=${ty} textAnchor="middle" fontWeight="800" fontSize="15">${lab}</text><text x=${tx} y=${ty + 15} textAnchor="middle" fontSize="12" fill="#4a505c">${sub}</text></g>`; };
+          const [lx, ly] = P(18, 150);
+          return html`<g>${arc(-16, 0, "#9fb4d0")}${arc(0, 40, "#ffd29c")}${arc(40, 51, "#e2570f")}
+            ${tick(-16, "BRAKE", "stiff spring")}${tick(0, "IDLE", "click")}${tick(40, "GATE", "a clear wall")}${tick(51, "BOOST", "springs back")}
+            <line x1="320" y1="260" x2=${lx} y2=${ly} stroke="#15171c" strokeWidth="10" strokeLinecap="round"/><circle cx="320" cy="260" r="14" fill="#fff" stroke="#15171c" strokeWidth="3"/></g>`; })()}
+      </g></svg></div>`;
+  }
+  if (kind === "harness") {
+    const W = [["#2a62c9", "5 V"], ["#15171c", "GND"], ["#1f8a4c", "lever pot"], ["#d9a400", "twist pot"], ["#e2570f", "thumb"], ["#8a4fd0", "trigger"], ["#c0322b", "motor +"], ["#a0522d", "motor −"]];
+    return html`<div className="diagram"><svg viewBox="0 0 640 210" aria-label="The 8-wire harness">
+      <g fontFamily="JetBrains Mono, monospace" fontSize="12" fill="#15171c">
+        ${W.map(([c, t], i) => html`<g key=${t}><path d=${`M40 ${30 + i * 20} C220 ${30 + i * 20}, 300 ${60 + i * 10}, 470 ${60 + i * 10}`} fill="none" stroke=${c} strokeWidth="5" strokeLinecap="round"/><text x="480" y=${64 + i * 10} fontSize="10">${t}</text></g>`)}
+        <text x="40" y="198" fill="#4a505c">console end</text><text x="400" y="198" fill="#4a505c">grip head end (motor wires: full build)</text>
+      </g></svg></div>`;
+  }
+  if (kind === "flash") {
+    return html`<div className="panel"><div className="seq"><span className="key">Upload</span><span className="arrowr">→</span><span className="mono">Uploading…</span><span className="arrowr">→</span><span className="key">RST</span><span className="key">RST</span><span className="arrowr">→</span><span className="key">Win + R</span><span className="mono">joy.cpl</span></div></div>`;
+  }
+  if (kind === "calibrate") {
+    return html`<div className="panel"><div className="seq"><span className="key">VIEW</span><span className="arrowr">+</span><span className="key">START</span><span className="mono">3 s</span><span className="arrowr">→</span><span>levers full travel, grips both ways</span><span className="arrowr">→</span><span className="key">START</span></div></div>`;
+  }
+  if (kind === "preflight") {
+    return html`<div className="panel"><div className="seq"><span className="key">▲ UP</span><span className="arrowr">→</span><span className="key">▶ RIGHT</span><span className="arrowr">→</span><span className="key">▼ DOWN</span><span className="arrowr">→</span><span className="key">◀ LEFT</span><span className="arrowr">=</span><span>LED ● ● ●</span></div></div>`;
+  }
+  if (kind === "ramjet") {
+    return html`<div className="diagram"><svg viewBox="0 0 640 170" aria-label="ARM toggle: up arms the ramjet, down disarms">
+      <g fontFamily="Archivo, Arial Narrow, sans-serif" fill="#15171c">
+        ${[[160, -1, "UP = ARMED", "one R3 press, LED on"], [480, 1, "DOWN = DISARMED", "one R3 press, LED off"]].map(([x, s, t, sub]) => html`<g key=${t}>
+          <rect x=${x - 50} y="96" width="100" height="16" rx="3" fill="#eef0f3" stroke="#15171c" strokeWidth="2"/>
+          <rect x=${x - 12} y="82" width="24" height="14" fill="#fff" stroke="#15171c" strokeWidth="2"/>
+          <line x1=${x} y1="84" x2=${x + 12} y2=${84 + s * 40} stroke="#15171c" strokeWidth="8" strokeLinecap="round" transform=${s < 0 ? "" : ""}/>
+          <circle cx=${x + 80} cy="104" r="8" fill=${s < 0 ? "#e2570f" : "#fff"} stroke="#15171c" strokeWidth="2"/>
+          <text x=${x} y=${s < 0 ? 150 : 150} textAnchor="middle" fontWeight="800" fontSize="17">${t}</text>
+          <text x=${x} y="166" textAnchor="middle" fontSize="12" fill="#4a505c">${sub}</text></g>`)}
+      </g></svg></div>`;
+  }
+  if (kind === "trouble") {
+    return html`<div className="tbl"><table><thead><tr><th>You see</th><th>Likely cause</th><th>Fix</th></tr></thead><tbody>
+      ${TROUBLE.filter(r => mode === "full" || !/Nacelle/.test(r[0])).map(r => html`<tr key=${r[0]}><td><b>${r[0]}</b></td><td>${r[1]}</td><td>${r[2]}</td></tr>`)}
+    </tbody></table></div>`;
+  }
+  return null;
+}
+
+function Copy({ text }) {
+  const [ok, setOk] = useState(false);
+  return html`<div style=${{ display: "flex", gap: "8px", alignItems: "center", flexWrap: "wrap" }}>
+    <code id="copy-src" style=${{ whiteSpace: "normal", wordBreak: "break-all", padding: "6px 8px" }}>${text}</code>
+    <button className="btn-ghost" onClick=${() => {
+      navigator.clipboard.writeText(text).then(() => { setOk(true); setTimeout(() => setOk(false), 1500); }).catch(() => {
+        const r = document.createRange(); r.selectNodeContents(document.getElementById("copy-src")); const s = getSelection(); s.removeAllRanges(); s.addRange(r);
+      });
+    }}>${ok ? "Copied" : "Copy"}</button></div>`;
+}
+
+function PrintList({ mode }) {
+  const groups = mode === "proto" ? PRINT_PROTO : PRINT_FULL;
+  const [ticks, setTicks] = useState(() => store.get("prints." + mode, {}));
+  useEffect(() => setTicks(store.get("prints." + mode, {})), [mode]);
+  const toggle = (k) => { const n = { ...ticks, [k]: !ticks[k] }; setTicks(n); store.set("prints." + mode, n); };
+  const all = groups.flatMap(([, ps]) => ps);
+  const pieces = all.reduce((a, [, q]) => a + q, 0);
+  const done = all.reduce((a, [p, q]) => a + (ticks[p] ? q : 0), 0);
+  return html`<div className="panel">
+    <div style=${{ display: "flex", alignItems: "baseline", gap: "10px", flexWrap: "wrap" }}>
+      <b style=${{ font: "800 30px/1 var(--f-display)", fontStretch: "80%" }}>${done} / ${pieces}</b><span style=${{ color: "var(--ink-2)" }}>pieces printed</span>
+    </div>
+    ${groups.map(([g, ps]) => html`<div key=${g}><div className="pgroup"><span>${g}</span><span>${ps.reduce((a, [, q]) => a + q, 0)} pcs</span></div>
+      <div className="plist">${ps.map(([p, q]) => html`<label key=${p} className=${ticks[p] ? "on" : ""}><input id=${"pr-" + mode + "-" + p} type="checkbox" checked=${!!ticks[p]} onChange=${() => toggle(p)}/><code>${p}</code><span className="qty">×${q}</span></label>`)}</div></div>`)}
+  </div>`;
+}
+
+// ------------------------------------------------------------ the app
+// ------------------------------------------------------------ 3D step views
+// The parts come from docs/guide/models/pod_anim.js (python docs/guide/build_anim.py), in pod
+// coordinates: mm, pivot axis along X at y = 0, z = piv_z, +X = outside, +Y = front, right pod.
+// Each step lists its new parts; everything animated in an earlier step shows as already built.
+// path: offsets from the final place, travelled in order and ending at 0. spin: turns about the
+// pivot axis on the last leg (threading). cut: height (mm) the pod is cut away at, to see inside.
+const D3 = window.PW_DIMS || {};
+const V3D_OK = typeof THREE !== "undefined" && !!THREE.OrbitControls && !!window.PW_MODELS && "DecompressionStream" in window;
+const GPHI = (D3.gate_phi ?? -30) * Math.PI / 180;
+// a gate part going into the insert while it waits 60 mm out: in at t = d, then held until t = 5
+const bench = (g, d) => ({ path: [[60 + g[0], g[1], g[2]], ...Array(5 - d).fill([60, 0, 0])], delay: d });
+const gdir = (y, z, k) => [0, k * (y * Math.cos(GPHI) - z * Math.sin(GPHI)), k * (y * Math.sin(GPHI) + z * Math.cos(GPHI))];
+const TH3 = Math.atan(44 / 140);                                     // console panel slope (body.scad theta)
+const N3 = d => [0, -d * Math.sin(TH3), d * Math.cos(TH3)];          // d mm along the panel's normal
+const HEADCAM = { t: [245, -10, 250], dir: [0.35, -1, 0.45], d: 440 };
+const CONCAM = { t: [0, -5, 45], dir: [0.2, -0.85, 1], d: 520 };
+const WHOLECAM = { t: [0, 0, 110], dir: [0.45, -1, 0.65], d: 1350 };
+const SHELLCAM = { t: [0, -20, 120], dir: [0.4, -1, 0.7], d: 1100 };
+const A3 = {
+  e1_bearings: { cut: 66, parts: [{ p: "bearing1", path: [[90, 0, 0]] }] },
+  e2_springs: { cut: 46, cam: { t: [158, 0, 40], dir: [0.45, -0.35, 1], d: 330 }, parts: [
+    { p: "plunger_t", path: [[0, 28, 70], [0, 28, 0]] }, { p: "spring_t", path: [[0, 30, 70], [0, 30, 0]], delay: 0.7 },
+    { p: "seat_t", path: [[0, 32, 70], [0, 32, 0]], delay: 1.4 },
+    { p: "plunger_b", path: [[0, -28, 70], [0, -28, 0]], delay: 2.4 }, { p: "spring_b", path: [[0, -30, 70], [0, -30, 0]], delay: 3.1 },
+    { p: "seat_b", path: [[0, -32, 70], [0, -32, 0]], delay: 3.8 }] },
+  e3_preload: { cut: 46, cam: { t: [158, 0, 40], dir: [0.45, -0.35, 1], d: 330 }, parts: [
+    { p: "peg_t", path: [[0, 0, 40]] }, { p: "peg_b", path: [[0, 0, 40]], delay: 0.3 },
+    { p: "m5nut_t", path: [[0, 0, 40]], delay: 1 }, { p: "m5nut_b", path: [[0, 0, 40]], delay: 1.3 },
+    { p: "m5_t", path: [[0, -50, 0]], delay: 2.2, dur: 1.3 }, { p: "m5_b", path: [[0, 50, 0]], delay: 2.5, dur: 1.3 }] },
+  e4_crank: { cut: 66, parts: [{ p: "ring", path: [[-30, 0, 0], [-30, 0, 60]], dur: 1 }, { p: "crank", path: [[-1, 0, 100], [-1, 0, 0]], delay: 1, dur: 1.3 },
+    { p: "bulkhead", path: [[0, 0, 110]], delay: 1.2, dur: 1.3 }, { p: "bearing2", path: [[-40, 0, 110], [0, 0, 110]], delay: 0.2, dur: 1 },
+    { p: "bulk_screws", path: [[0, 0, -30]], delay: 2.6 }, { p: "spacer", path: [[0, 0, 100]], delay: 3.6, dur: 1.3 }] },
+  e10_gate: { cam: { t: [193, 34, 36], dir: [1, 0.45, 0.25], d: 260 }, parts: [
+    // loaded on the bench 60 mm out from the wall (bench(): in, then wait), then it all moves onto the wall at t = 5
+    { p: "gate_insert", path: [[60, 0, 0]], delay: 5 },
+    { p: "gate_nut", ...bench(gdir(0, -1, 30), 0) },
+    { p: "gate_seat", ...bench(gdir(-1, 0, 70), 1) }, { p: "gate_spring", ...bench(gdir(-1, 0, 70), 1) },
+    { p: "gate", ...bench(gdir(-1, 0, 70), 2) },
+    { p: "gate_pins", ...bench([40, 0, 0], 3) }, { p: "gate_screw", ...bench(gdir(1, 0, 35), 4) },
+    { p: "gate_insert_screws", path: [[40, 0, 0]], delay: 6 }] },
+  e5_pivot: { cut: 66, cam: { t: [188, 0, 55], d: 540 }, parts: [{ p: "washer", path: [[70, 0, 0]] }, { p: "arm", path: [[160, 0, 0]], delay: 0.7, dur: 1.6 },
+    { p: "bolt", path: [[160, 0, 0]], delay: 0.7, dur: 1.6 }] },
+  e6_pins: { cut: 66, parts: [{ p: "pins", path: [[60, 0, 0]], dur: 1.2 }] },
+  e9_click: { cut: 66, cam: { t: [132, 0, 30], dir: [-0.6, -1, 1], d: 300 }, parts: [
+    { p: "click_nut", path: [[0, 0, 50]] }, { p: "click_screw", path: [[0, 0, -40]], delay: 0.9 },
+    { p: "click_spring", path: [[0, 0, 60]], delay: 1.8 }, { p: "click", path: [[0, 0, 70]], delay: 2.5 }] },
+  e7_coupler: { cut: 66, cam: { t: [134, 0, 52], dir: [-0.55, -1, 0.85], d: 360 }, parts: [
+    { p: "nut_washer", path: [[-80, 0, 45], [-80, 0, 0]] },
+    { p: "nyloc", path: [[-90, 0, 45], [-90, 0, 0]], spin: 4, delay: 0.8 },
+    { p: "coupler", path: [[-90, 0, 0]], delay: 2.4, dur: 1.2 }] },
+  e8_pot: { cut: 66, cam: { t: [118, 0, 56], dir: [-0.55, -1, 0.85], d: 320 }, parts: [{ p: "pot", path: [[-60, 0, 0]], dur: 1.2 },
+    { p: "potgrub", path: [[0, 40, 0]], delay: 1.6 }] },
+  e_magnets: { cam: { t: [186, -44, 12], dir: [1, -0.5, 0.35], d: 230 }, parts: [{ p: "magnets", path: [[45, 0, 0]] }] },
+  e_feel: { cut: 66, parts: [] },
+  e11_cap: { parts: [{ p: "cap", path: [[50, 0, 0]] }] },
+  // ---- F: the grip head on the bench (in its place on the arm, the rest hidden)
+  f5_dress: { keep: [], show: ["grip"], cam: HEADCAM, parts: [{ p: "grip_ring", path: [[-45, 0, 0]] },
+    { p: "grip_collar", path: [[70, 0, 0]], delay: 0.8 }, { p: "grip_nozzle", path: [[110, 0, 0]], delay: 1.6 }] },
+  f1_buttons: { keep: [], show: ["head"], cam: { t: [195, 0, 248], dir: [-0.6, 1, 0.45], d: 270 }, parts: [
+    { p: "btn_trigger", path: [[0, 60, 0]], dur: 1.2 }, { p: "btn_thumb", path: [[-60, 0, 0]], delay: 1, dur: 1.2 }] },
+  f2_haptics: { keep: ["head"], cam: HEADCAM, parts: [{ p: "sleeve", path: [[150, 0, 0]], dur: 1.4 }, { p: "motor", path: [[150, 0, 0]], dur: 1.4 }] },
+  f3_pot: { keep: ["head"], cam: { t: [285, -10, 250], dir: [0.7, -1, 0.35], d: 330 }, parts: [
+    { p: "sleeve", path: [[150, 0, 0]], dur: 1.4, once: true },
+    { p: "twist_pot", path: [[70, 0, 0]], delay: 1, dur: 1.2 }, { p: "retainer", path: [[100, 0, 0]], delay: 2.2, dur: 1.2 }] },
+  f4_grip: { keep: ["head"], cam: HEADCAM, parts: [{ p: "twist_springs", path: [[0, 0, 40]] },
+    ...["grip", "grip_ring", "grip_collar", "grip_nozzle"].map(p => ({ p, path: [[150, 0, 0]], delay: 1.2, dur: 1.4, re: p !== "grip" }))] },
+  f6_head: { cam: { t: [205, -10, 160], dir: [1, -1.1, 0.55], d: 760 }, parts: [
+    ...["head", "btn_trigger", "btn_thumb", "sleeve", "motor", "twist_pot", "retainer", "twist_springs", "grip", "grip_ring", "grip_collar", "grip_nozzle"]
+      .map(p => ({ p, path: [[0, 0, 90]], dur: 1.4, re: true })),
+    { p: "neckscrews", path: [[0, -45, 0]], delay: 1.8 }, { p: "head_cover", path: [[-60, 0, 0]], delay: 2.8 }] },
+  // ---- G: the console
+  g1_board: { keep: [], show: ["console"], whole: true, cam: { t: [0, 5, 20], dir: [0.25, -0.75, 1], d: 360 }, parts: [
+    { p: "breadboard", path: [[0, 0, 70]] }, { p: "arduino", path: [[0, 0, 60]], delay: 0.9 }, { p: "pcf", path: [[0, 0, 60]], delay: 1.8 },
+    { p: "usb_cable", path: [[0, 70, 0]], delay: 2.8, dur: 1.3 }, { p: "usb_clamp", path: [[0, 0, 50]], delay: 4.1 }] },
+  g2_panel: { keep: ["con"], whole: true, cam: CONCAM, parts: [{ p: "panel_v05", path: [N3(90)], dur: 1.2 }, { p: "con_btns", path: [N3(150)], delay: 1, dur: 1.2 }] },
+  g3_toggle: { keep: ["con", "panel"], whole: true, cam: { t: [0, -38, 50], dir: [0.5, -1, 0.9], d: 260 }, parts: [
+    { p: "toggle", path: [N3(-45)] }, { p: "guard", path: [N3(45)], delay: 1 }] },
+  // ---- H: the whole controller
+  h1_join: { keep: ["con"], whole: true, cam: WHOLECAM, parts: [{ p: "side_r", path: [[140, 0, 0]], dur: 1.4 },
+    { p: "side_l", path: [[-140, 0, 0]], delay: 0.3, dur: 1.4 }, { p: "join", path: [[0, 0, 60]], delay: 1.9 }] },
+  h3_lids: { keep: ["con", "side"], whole: true, cam: WHOLECAM, parts: [
+    ...["panel_v05", "con_btns", "toggle", "guard"].map(p => ({ p, path: [N3(90)], re: true })),
+    { p: "panel_lid", path: [N3(90)], mode: "full" }, { p: "panel_screws", path: [N3(40)], delay: 1 },
+    { p: "lid_r", path: [[0, 0, 80]], delay: 1.6 }, { p: "lid_l", path: [[0, 0, 80]], delay: 1.9 }, { p: "feet", path: [[0, 0, -40]], delay: 3 }] },
+  // ---- I: the shell (full build)
+  i4_shell: { keep: [], show: ["shell_bridge"], whole: true, cam: SHELLCAM, parts: [
+    { p: "shell_cheek_r", path: [[90, 0, 0]], dur: 1.3 }, { p: "shell_cheek_l", path: [[-90, 0, 0]], delay: 0.4, dur: 1.3 }] },
+  i8_fit: { keep: ["con", "panel", "side", "lid"], whole: true, cam: WHOLECAM, parts: [
+    ...["shell_bridge", "shell_cheek_r", "shell_cheek_l"].map(p => ({ p, path: [[0, 0, 170]], dur: 1.6, re: true })),
+    { p: "shell_details", path: [[0, 0, 170]], dur: 1.6 }] },
+  i9_nacelles: { keep: ["con", "panel", "side", "lid", "shell"], whole: true, cam: WHOLECAM, parts: [
+    { p: "nacelle_r", path: [[90, 0, 0]] }, { p: "nacelle_l", path: [[-90, 0, 0]], delay: 0.4 }] },
+  // ---- J
+  j_mount: { keep: ["con", "panel", "side", "lid", "shell"], whole: true, cam: WHOLECAM, parts: [{ p: "clamps", path: [[0, 0, -60]] }] },
+};
+const CAM0 = { t: [176, 0, 50], dir: [1, -1.15, 0.85], d: 440 };
+const HEADP = ["head", "btn_trigger", "btn_thumb", "sleeve", "motor", "twist_pot", "retainer", "twist_springs",
+  "grip", "grip_ring", "grip_collar", "grip_nozzle", "head_cover", "neckscrews"];
+const LEVER = new Set(["ring", "crank", "spacer", "washer", "arm", "bolt", "pins", "nyloc", "coupler", "cap", ...HEADP]);
+// which part of the controller a piece belongs to; a step's keep lists the groups it shows from earlier steps
+const GROUP = { ...Object.fromEntries(HEADP.map(p => [p, "head"])),
+  ...Object.fromEntries(["console", "breadboard", "arduino", "pcf", "usb_clamp", "usb_cable"].map(p => [p, "con"])),
+  ...Object.fromEntries(["panel_v05", "con_btns", "toggle", "guard", "panel_lid", "panel_screws"].map(p => [p, "panel"])),
+  side_r: "side", side_l: "side", join: "side", lid_r: "lid", lid_l: "lid", feet: "lid", clamps: "mount",
+  ...Object.fromEntries(["shell_bridge", "shell_cheek_r", "shell_cheek_l", "shell_details", "nacelle_r", "nacelle_l"].map(p => [p, "shell"])) };
+const group = n => GROUP[n] || "pod";
+const HW = new Set(["bearing1", "bearing2", "spring_t", "spring_b", "peg_t", "peg_b", "m5nut_t", "m5nut_b", "m5_t", "m5_b",
+  "washer", "bolt", "pins", "nyloc", "pot", "click_nut", "click_screw", "click_spring", "gate_spring", "gate_nut", "gate_screw",
+  "gate_pins", "magnets", "btn_trigger", "btn_thumb", "motor", "neckscrews", "arduino", "pcf", "usb_cable", "con_btns", "toggle",
+  "panel_screws", "join", "feet", "clamps"]);
+const ANCHOR = { spring_t: D3.y_seat_t, spring_b: D3.y_seat_b };
+// the colour code in 3D: thrust (back) parts blue, brake (front) parts red; [this step, already built]
+const CODE3 = { t: [0x2f6fe0, 0x9db8ec], b: [0xe0453c, 0xeea8a3] };
+const code3 = n => /_t$/.test(n) ? CODE3.t : /_b$/.test(n) ? CODE3.b : null;
+function label3(text, color) {                                        // a flat text sprite that always faces the camera
+  const c = document.createElement("canvas"); c.width = 256; c.height = 64;
+  const g = c.getContext("2d"); g.font = "bold 34px Archivo, Arial, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
+  g.fillStyle = color; g.fillRect(8, 8, 240, 48); g.fillStyle = "#fff"; g.fillText(text, 128, 33);
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthTest: false }));
+  sp.renderOrder = 10; return sp;
+}   // springs compress towards their seat
+const P3 = (x, y, z) => new THREE.Vector3(x, z, -y);               // pod (Z up) -> three.js (Y up)
+const GEO = {};
+function geo3(name) {                                                // decode one packed mesh (cached)
+  if (!GEO[name]) GEO[name] = (async () => {
+    const bin = Uint8Array.from(atob(window.PW_MODELS[name]), c => c.charCodeAt(0));
+    const buf = await new Response(new Blob([bin]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
+    const dv = new DataView(buf), nv = dv.getUint32(0, true), nt = dv.getUint32(4, true);
+    const off = [0, 1, 2].map(i => dv.getFloat32(8 + 4 * i, true)), sc = [0, 1, 2].map(i => dv.getFloat32(20 + 4 * i, true));
+    const q = new Int16Array(buf.slice(32, 32 + nv * 6)), pos = new Float32Array(nv * 3);
+    for (let i = 0; i < nv * 3; i++) pos[i] = q[i] * sc[i % 3] + off[i % 3];
+    const o = 32 + nv * 6;
+    const idx = nv > 65535 ? new Uint32Array(buf.slice(o, o + nt * 12)) : new Uint16Array(buf.slice(o, o + nt * 6));
+    let g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+    g.setIndex(new THREE.BufferAttribute(idx, 1));
+    const edges = new THREE.EdgesGeometry(g, 30);
+    g = g.toNonIndexed(); g.computeVertexNormals();
+    return { g, edges };
+  })();
+  return GEO[name];
+}
+const ease = f => f < 0.5 ? 4 * f * f * f : 1 - Math.pow(-2 * f + 2, 3) / 2;
+function along(q, t) {                                               // -> [offset, spin angle] at time t
+  const pts = [...q.path, [0, 0, 0]], n = q.path.length, dur = q.dur || 1;
+  const u = (t - (q.delay || 0)) / dur;
+  if (u <= 0) return [pts[0], 0];
+  if (u >= n) return [[0, 0, 0], 0];
+  const i = Math.floor(u), f = ease(u - i), a = pts[i], b = pts[i + 1];
+  return [[0, 1, 2].map(k => a[k] + (b[k] - a[k]) * f), i === n - 1 ? (q.spin || 0) * 2 * Math.PI * f : 0];
+}
+
+// a step's parts and its context: everything built before it (or only the groups in keep), plus show.
+// A part with re: true is one built earlier that moves again; once: only if not built yet; mode: one build only.
+function stepScene(step, steps, mode) {
+  const all = ["pod"];
+  for (const s of steps) { if (s.id === step.id) break; const d = A3[s.id]; if (d) all.push(...(d.show || []), ...d.parts.map(q => q.p)); }
+  const A = A3[step.id], had = new Set(all);
+  const parts = A.parts.filter(q => (!q.mode || q.mode === mode) && (!q.re || had.has(q.p)) && !(q.once && had.has(q.p)));
+  const fresh = new Set(parts.map(q => q.p));
+  const base = [...new Set([...all.filter(n => !A.keep || A.keep.includes(group(n))), ...(A.show || [])])].filter(n => !fresh.has(n));
+  return { ...A, parts, base };
+}
+
+function Viewer3D({ step, steps, mode, onDrawing }) {
+  const box = React.useRef(null), sref = React.useRef(null);
+  const def = useMemo(() => stepScene(step, steps, mode), [step.id, steps, mode]);
+  const reduce = useMemo(() => { try { return matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) { return false; } }, []);
+  const T = useMemo(() => Math.max(0.01, ...def.parts.map(q => (q.delay || 0) + q.path.length * (q.dur || 1))), [def]);
+  const built = def.base;
+  const hasArm = built.includes("arm") || def.parts.some(q => q.p === "arm");
+  const [ready, setReady] = useState(false), [err, setErr] = useState(V3D_OK ? null : "The 3D view needs a current browser (and an internet connection for three.js).");
+  const [p, setP] = useState(def.parts.length ? 0 : 1), [playing, setPlaying] = useState(false);
+  const [cut, setCut] = useState(def.cut != null), [left, setLeft] = useState(false), [ang, setAng] = useState(0);
+
+  useEffect(() => {                                                  // scene
+    if (!V3D_OK) return;
+    const el = box.current; let dead = false, raf = 0;
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+    renderer.localClippingEnabled = true;
+    renderer.setClearColor(new THREE.Color(getComputedStyle(el).backgroundColor || "#ffffff"));
+    el.prepend(renderer.domElement);
+    const scene = new THREE.Scene();
+    scene.add(new THREE.HemisphereLight(0xffffff, 0x8a8f99, 0.95));
+    const sun = new THREE.DirectionalLight(0xffffff, 0.7); sun.position.set(250, 500, 350); scene.add(sun);
+    const cam = new THREE.PerspectiveCamera(28, 4 / 3, 5, 6000);
+    const ctl = new THREE.OrbitControls(cam, renderer.domElement); ctl.enableDamping = true;
+    const mir = new THREE.Group(), root = new THREE.Group(), lever = new THREE.Group();
+    root.rotation.x = -Math.PI / 2; scene.add(mir); mir.add(root);
+    const PZ = D3.piv_z || 60; lever.position.set(0, 0, PZ); root.add(lever);
+    const plane = new THREE.Plane(new THREE.Vector3(0, -1, 0), 1e4);
+    const c = { ...CAM0, ...(def.cam || {}) }, tgt = P3(...c.t);
+    ctl.target.copy(tgt); cam.position.copy(tgt.clone().addScaledVector(P3(...c.dir).normalize(), c.d));
+    const st = { cam, ctl, mir, lever, plane, PZ, nodes: {}, mats: [] };
+    sref.current = st;
+    const fresh = new Set(def.parts.map(q => q.p));
+    Promise.all([...built, ...fresh].map(n => geo3(n).then(G => [n, G]))).then(list => {
+      if (dead) return;
+      for (const [n, G] of list) {
+        const isNew = fresh.has(n), hw = HW.has(n), cc = code3(n);
+        const mat = new THREE.MeshStandardMaterial({ color: n === "pod" ? 0xe1e4e9 : cc ? cc[isNew ? 0 : 1] : isNew ? 0xffa953 : hw ? 0x8f97a2 : 0xaab3bf,
+          roughness: hw && !isNew ? 0.45 : 0.85, metalness: hw && !isNew ? 0.35 : 0, side: THREE.DoubleSide,
+          polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
+        const lmat = new THREE.LineBasicMaterial({ color: isNew ? 0x7a3300 : 0x4a505c, transparent: true, opacity: isNew ? 0.85 : 0.5 });
+        if (n === "pod") { mat.clippingPlanes = [plane]; lmat.clippingPlanes = [plane]; }
+        st.mats.push(mat, lmat);
+        const node = new THREE.Group(), sg = new THREE.Group(), ay = ANCHOR[n] || 0;
+        node.add(sg); sg.position.set(0, ay, 0);
+        for (const o of [new THREE.Mesh(G.g, mat), new THREE.LineSegments(G.edges, lmat)]) { o.position.set(0, -ay, -PZ); sg.add(o); }
+        (LEVER.has(n) ? lever : root).add(node);
+        st.nodes[n] = { node, sg, lever: LEVER.has(n) };
+      }
+      // direction labels, in the pod frame (the whole controller: around the console)
+      const L3 = def.whole ? [["FRONT", "#d23b33", [0, 190, 20]], ["BACK", "#2462d6", [0, -190, 20]]]
+        : [["FRONT", "#d23b33", [150, 100, 15]], ["BACK", "#2462d6", [150, -100, 15]], ["OUTSIDE", "#1d8a4a", [225, 0, 15]], ["INSIDE", "#7b45c9", [75, 0, 15]]];
+      st.labels = L3.map(([t, col, q]) => { const sp = label3(t, col), k = def.whole ? 2.2 : 0.62; sp.scale.set(64 * k, 16 * k, 1);
+        sp.userData.p = q; sp.position.copy(P3(...q)); scene.add(sp); return sp; });
+      if (st.mir.scale.x < 0) st.labels.forEach(sp => { sp.position.x *= -1; });
+      setReady(true);
+    }).catch(e => setErr("Couldn't load the 3D parts: " + e));
+    const fit = () => { const w = el.clientWidth, h = el.clientHeight; if (!w || !h) return; renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); };
+    const ro = new ResizeObserver(fit); ro.observe(el); fit();
+    const loop = () => { raf = requestAnimationFrame(loop); ctl.update(); renderer.render(scene, cam); };
+    loop();
+    return () => {
+      dead = true; cancelAnimationFrame(raf); ro.disconnect(); ctl.dispose();
+      st.mats.forEach(m => m.dispose()); renderer.dispose(); renderer.forceContextLoss(); renderer.domElement.remove();
+    };
+  }, []);
+
+  useEffect(() => {                                                  // pose: timeline, lever angle, cut
+    const st = sref.current; if (!st || !ready) return;
+    const t = p * T, a = ang * Math.PI / 180, R = D3.roller_r || 20;
+    const push = { t: Math.max(0, R * Math.sin(a)), b: Math.max(0, -R * Math.sin(a)) };
+    const squeeze = s => { const L = Math.abs((D3["y_seat_" + s] || 0) - (D3["y_spring_" + s] || 0)); return L ? (L - push[s]) / L : 1; };
+    st.lever.rotation.x = -a;
+    for (const [n, o] of Object.entries(st.nodes)) {
+      const q = def.parts.find(q => q.p === n);
+      const [off, spin] = q ? along(q, t) : [[0, 0, 0], 0];
+      const dy = n === "plunger_t" || n === "peg_t" ? -push.t : n === "plunger_b" || n === "peg_b" ? push.b : 0;
+      o.node.position.set(off[0], off[1] + dy, off[2] + (o.lever ? 0 : st.PZ));
+      o.node.rotation.x = spin;
+      o.sg.scale.y = n === "spring_t" ? squeeze("t") : n === "spring_b" ? squeeze("b") : 1;
+    }
+    st.plane.constant = cut && def.cut != null ? def.cut : 1e4;
+  }, [p, ang, cut, ready]);
+
+  useEffect(() => {                                                  // right / left: mirror the scene and the view
+    const st = sref.current; if (!st) return;
+    if ((st.mir.scale.x < 0) !== left) { st.mir.scale.x = left ? -1 : 1; st.cam.position.x *= -1; st.ctl.target.x *= -1; (st.labels || []).forEach(sp => { sp.position.x *= -1; }); }
+  }, [left]);
+
+  useEffect(() => {                                                  // play once when the parts are in
+    if (!ready || !def.parts.length) return;
+    if (reduce) { setP(1); return; }
+    const id = setTimeout(() => setPlaying(true), 500);
+    return () => clearTimeout(id);
+  }, [ready]);
+  useEffect(() => {
+    if (!playing) return;
+    let raf; const t0 = performance.now(), p0 = p >= 1 ? 0 : p;
+    const tick = now => { const np = Math.min(1, p0 + (now - t0) / 1000 / T); setP(np); if (np < 1) raf = requestAnimationFrame(tick); else setPlaying(false); };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [playing]);
+
+  return html`<div>
+    <div className="v3d" ref=${box}>
+      ${err ? html`<div className="v3d-msg">${err}</div>` : !ready ? html`<div className="v3d-msg">Loading 3D parts…</div>` : null}
+      <span className="v3d-hint">drag to turn · scroll to zoom · right-drag to move</span>
+    </div>
+    <div className="v3d-bar">
+      ${def.parts.length ? html`<button className="play" onClick=${() => setPlaying(!playing)}>${playing ? "❚❚ Pause" : p >= 1 ? "↺ Replay" : "▶ Play"}</button>
+      <label>apart<input type="range" min="0" max="1000" value=${Math.round(p * 1000)} aria-label="Assembly progress" onInput=${e => { setPlaying(false); setP(e.target.value / 1000); }}/>together</label>` : null}
+      ${hasArm ? html`<label>lever<input type="range" min=${-(D3.lever_back || 15)} max=${D3.lever_fwd || 50} value=${ang} aria-label="Lever angle" onInput=${e => setAng(+e.target.value)}/><span className="mono">${ang > 0 ? "+" : ""}${ang}°</span></label>` : null}
+      <span className="sp"></span>
+      ${def.cut != null ? html`<button aria-pressed=${cut} onClick=${() => setCut(!cut)}>Cut away</button>` : null}
+      ${def.whole ? null : html`<span className="grp"><button aria-pressed=${!left} onClick=${() => setLeft(false)}>Right</button><button aria-pressed=${left} onClick=${() => setLeft(true)}>Left</button></span>`}
+      ${onDrawing ? html`<button onClick=${onDrawing}>Drawing</button>` : null}
+    </div>
+  </div>`;
+}
+
+function App() {
+  const [mode, setMode] = useState(() => store.get("mode", "proto"));
+  const steps = useMemo(() => S.filter(s => !s.mode || s.mode === mode), [mode]);
+  const [id, setId] = useState(() => { const h = location.hash.slice(1); return S.some(s => s.id === h) ? h : store.get("step", S[0].id); });
+  const [done, setDone] = useState(() => store.get("done", {}));
+  const [toc, setToc] = useState(false);
+  const [drawing, setDrawing] = useState(false);   // 3D steps: show the old drawing instead
+  let idx = steps.findIndex(s => s.id === id);
+  if (idx < 0) idx = Math.max(0, steps.findIndex(s => s.ph >= (S.find(x => x.id === id) || {}).ph));
+  const step = steps[idx];
+  useEffect(() => store.set("mode", mode), [mode]);
+  useEffect(() => { store.set("step", step.id); setDrawing(false); }, [step.id]);
+  const go = useCallback((i) => { const n = steps[Math.max(0, Math.min(steps.length - 1, i))]; setId(n.id); window.scrollTo({ top: 0, behavior: "smooth" }); }, [steps]);
+  useEffect(() => {
+    const k = (e) => {
+      if (/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.key === "ArrowRight") go(idx + 1);
+      if (e.key === "ArrowLeft") go(idx - 1);
+      if (e.key === "Escape") setToc(false);
+    };
+    addEventListener("keydown", k); return () => removeEventListener("keydown", k);
+  }, [idx, go]);
+  const markDone = (v) => { const n = { ...done, [step.id]: v }; setDone(n); store.set("done", n); };
+
+  const phases = PHASES.filter(([L]) => steps.some(s => s.ph === L));
+  const inPhase = steps.filter(s => s.ph === step.ph);
+  const nInPhase = inPhase.indexOf(step) + 1;
+  const phaseName = PHASES.find(p => p[0] === step.ph)[1];
+  const img = step.img === "j" ? (mode === "proto" ? "j_proto" : "j_full") : step.img;
+  const doneCount = steps.filter(s => done[s.id]).length;
+
+  return html`<div className="app">
+    <header className="top">
+      <div className="top-in">
+        <div className="brand"><b>ARC-1</b><span>Build guide</span></div>
+        <div className="seg" role="group" aria-label="Which build">
+          <button aria-pressed=${mode === "proto"} onClick=${() => setMode("proto")}>First prototype</button>
+          <button aria-pressed=${mode === "full"} onClick=${() => setMode("full")}>Full v0.6</button>
+        </div>
+        <a className="btn-ghost" href="../parts/index.html" style=${{ textDecoration: "none", color: "inherit" }}>Parts dictionary</a>
+        <button className="btn-ghost" onClick=${() => setToc(true)}>All steps</button>
+      </div>
+      <div className="progress" aria-hidden="true"><i style=${{ width: ((idx + 1) / steps.length * 100) + "%" }}></i></div>
+    </header>
+
+    <div className="body">
+      <nav className="rail" aria-label="Phases">
+        <h3>${mode === "proto" ? "First prototype · no shell" : "Full v0.6 · with the shell"}</h3>
+        ${phases.map(([L, name]) => {
+          const ss = steps.filter(s => s.ph === L);
+          const all = ss.every(s => done[s.id]);
+          return html`<button key=${L} className=${"ph" + (all ? " done" : "")} aria-current=${L === step.ph} onClick=${() => go(steps.indexOf(ss[0]))}>
+            <span className="L">${all ? "✓" : L}</span><span className="t">${name}</span><span className="n">${ss.filter(s => done[s.id]).length}/${ss.length}</span></button>`;
+        })}
+      </nav>
+
+      <main className="main"><div className="wrap fade" key=${step.id + mode}>
+        <div className="crumbs">
+          <span className="chip">${step.ph} · ${phaseName}</span>
+          <span className="chip mono">${nInPhase} of ${inPhase.length}</span>
+          ${step.twice ? html`<span className="chip twice">×2 · right, then left</span>` : null}
+          ${step.mode === "full" ? html`<span className="chip full">Full build only</span>` : null}
+          ${step.mode === "proto" ? html`<span className="chip proto">First prototype</span>` : null}
+        </div>
+        <div className="head">
+          <div className="num" aria-label=${"Step " + (idx + 1)}><small>${step.ph}</small>${idx + 1}</div>
+          <div><h1>${step.title}</h1>${step.lead ? html`<p>${step.lead}</p>` : null}</div>
+        </div>
+
+        ${A3[step.id] && !drawing ? html`<div className="grid">
+            <figure className="sheet" style=${{ margin: 0 }}>
+              <${Viewer3D} key=${step.id + mode} step=${step} steps=${steps} mode=${mode} onDrawing=${img ? () => setDrawing(true) : null}/>
+              <span className="corner">${idx + 1}</span>
+              ${step.twice ? html`<span className="twice-badge"><b>2×</b> right + left</span>` : null}
+              <figcaption className="legend">${CODES}<span><i className="sw" style=${{ background: "#ffa953" }}></i>this step</span><span><i className="sw" style=${{ background: "#aab3bf" }}></i>already built</span>${stepScene(step, steps, mode).base.includes("pod") ? html`<span><i className="sw" style=${{ background: "#e1e4e9" }}></i>pod${A3[step.id].cut != null ? " (cut away to show inside)" : ""}</span>` : null}</figcaption>
+            </figure>
+            <${Side} step=${step}/>
+          </div>` : img ? html`<div className="grid">
+            <figure className="sheet" style=${{ margin: 0 }}>
+              ${A3[step.id] ? html`<button className="btn-ghost" style=${{ position: "absolute", right: "12px", bottom: "48px", zIndex: 2 }} onClick=${() => setDrawing(false)}>Back to 3D</button>` : null}
+              <img src=${"img/" + img + ".webp"} alt=${step.title + ": assembly drawing"} width="1400" height="1050"/>
+              <span className="corner">${idx + 1}</span>
+              ${step.twice ? html`<span className="twice-badge"><b>2×</b> right + left</span>` : null}
+              <figcaption className="legend"><span><i className="sw" style=${{ background: "#d3d6db" }}></i>already built</span><span><i className="sw" style=${{ background: "#ffd29c" }}></i>this step</span><span><svg width="26" height="10"><path d="M2 5h16" stroke="#e2570f" strokeWidth="3"/><path d="M18 1l6 4-6 4z" fill="#e2570f"/></svg>direction</span></figcaption>
+            </figure>
+            <${Side} step=${step}/>
+          </div>` : html`<div className="grid">
+            <div style=${{ minWidth: 0 }}>${step.panel ? html`<${Panel} kind=${step.panel} mode=${mode}/>` : html`<div className="panel" style=${{ color: "var(--ink-2)" }}>${phaseName}</div>`}</div>
+            <${Side} step=${step}/>
+          </div>`}
+
+        ${img && step.panel ? html`<div style=${{ marginTop: "22px" }}><${Panel} kind=${step.panel} mode=${mode}/></div>` : null}
+
+        ${(step.how || step.notes) ? html`<div className="how">
+          <div>${step.how ? html`<ol>${step.how.map((t, i) => html`<li key=${i}><span>${rich(t)}</span></li>`)}</ol>` : null}</div>
+          <div className="notes">${(step.notes || []).map(([k, t], i) => html`<div key=${i} className=${"note " + k}>${ICON[k]}<div><b>${k === "test" ? "Test fit" : k === "stop" ? "Important" : "Good to know"}</b>${rich(t)}</div></div>`)}</div>
+        </div>` : null}
+
+        <div className=${"check" + (done[step.id] ? " on" : "")}>
+          <input id=${"done-" + step.id} type="checkbox" checked=${!!done[step.id]} onChange=${e => markDone(e.target.checked)}/>
+          <label htmlFor=${"done-" + step.id}><b>${step.check ? "Before you go on" : "Done"}</b>${rich(step.check) || (step.twice ? "Both sides done." : "This step is done.")}</label>
+        </div>
+      </div></main>
+    </div>
+
+    <div className="bar"><div className="bar-in">
+      <button className="nav" onClick=${() => go(idx - 1)} disabled=${idx === 0} aria-label="Previous step">← <span className="lbl">${idx > 0 ? steps[idx - 1].title : ""}</span></button>
+      <div className="dots" role="group" aria-label="Steps">${steps.map((s, i) => html`<button key=${s.id} className=${done[s.id] ? "d" : ""} aria-current=${i === idx} title=${(i + 1) + ". " + s.title} aria-label=${"Step " + (i + 1) + ": " + s.title} onClick=${() => go(i)}></button>`)}</div>
+      <span className="kbd">← →</span>
+      <button className="nav next" onClick=${() => { if (!done[step.id]) markDone(true); go(idx + 1); }} disabled=${idx === steps.length - 1} aria-label="Next step"><span className="lbl">${idx < steps.length - 1 ? steps[idx + 1].title : ""}</span> →</button>
+    </div></div>
+
+    ${toc ? html`<div className="overlay" role="dialog" aria-label="All steps">
+      <header><h2>All steps</h2><span className="chip">${doneCount} / ${steps.length} done</span><button className="btn-ghost" onClick=${() => setToc(false)}>Close</button></header>
+      ${phases.map(([L, name]) => html`<section className="toc-ph" key=${L}><h3><span className="L">${L}</span>${name}</h3>
+        <div className="tiles">${steps.filter(s => s.ph === L).map(s => { const i = steps.indexOf(s); const im = s.img === "j" ? (mode === "proto" ? "j_proto" : "j_full") : s.img;
+          return html`<button key=${s.id} className=${"tile" + (done[s.id] ? " d" : "")} onClick=${() => { setToc(false); go(i); }}>
+            <div className="im">${im ? html`<img src=${"img/" + im + ".webp"} alt="" loading="lazy"/>` : html`<span>${i + 1}</span>`}</div>
+            <div className="tt"><i>${done[s.id] ? "✓" : i + 1}</i><span>${s.title}</span></div></button>`; })}</div></section>`)}
+    </div>` : null}
+  </div>`;
+}
+
+// colour-coded words in the step texts: {front|brake tube}, {back|thrust}, {out|outer face}, {in|bulkhead}
+function rich(t) {
+  if (typeof t !== "string" || t.indexOf("{") < 0) return t;
+  const out = [];
+  let last = 0;
+  t.replace(/\{(front|back|out|in)\|([^}]*)\}/g, (m, k, w, i) => { out.push(t.slice(last, i), html`<span className=${"tag " + k}>${w}</span>`); last = i + m.length; return m; });
+  out.push(t.slice(last));
+  return out;
+}
+const CODES = html`<span className="codes"><span className="tag front">front · brake</span><span className="tag back">back · thrust</span><span className="tag out">outside · arm side</span><span className="tag in">inside · console side</span></span>`;
+
+function Side({ step }) {
+  if (!step.need && !step.prints && !step.tools) return html`<div></div>`;
+  return html`<aside className="side">
+    ${step.need ? html`<div className="box"><h4>You need${step.twice ? " · per side" : ""}</h4><div className="need">
+      ${step.need.map((p, i) => html`<div className=${"part" + (p.c ? " c-" + p.c : "")} key=${i}><${Glyph} ...${p} label=${p.t}/><div className="q"><b>${p.n}×</b><span>${rich(p.t)}</span></div></div>`)}
+    </div></div>` : null}
+    ${step.prints ? html`<div className="box"><h4>Printed parts</h4><div className="prints">${step.prints.map(p => html`<figure key=${p}><img src=${"../parts/img/" + p + ".png"} alt="" loading="lazy" onError=${e => { e.target.style.display = "none"; }}/><code>${step.twice ? p.replace("_right", "_right / _left") : p}</code></figure>`)}</div></div>` : null}
+    ${step.tools ? html`<div className="box"><h4>Tools</h4><ul className="tools">${step.tools.map(t => html`<li key=${t}>${t}</li>`)}</ul></div>` : null}
+  </aside>`;
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(html`<${App}/>`);
+</script>

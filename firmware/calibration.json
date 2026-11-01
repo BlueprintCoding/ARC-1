@@ -1,0 +1,10 @@
+{
+  "_about": "PodWheel calibration. Raw readings (0..4095, as the debug build prints them: twist grips after INVERT_TWIST) at each end of travel (lo, hi), at rest (mid: idle click / grip let go / pedal up) and, for each lever, resting against the afterburner gate wall (gate, 0 = unknown). zero: AS5600 levers only. Written by tools/benchview (Calibrate) or by hand; tools/cal_header.py turns it into firmware/PodWheel/calibration.h, and a board flashed with new values takes them over its saved calibration. 'measured' says where a value came from; unmeasured axes keep the firmware defaults (POT_DEG 235).",
+  "axes": {
+    "lever_L": {"zero": 0, "lo": 2611, "mid": 2759, "hi": 3531, "gate": 3324, "measured": "2026-11-01 00:30 virtual autocal"},
+    "lever_R": {"zero": 0, "lo": 1579, "mid": 1929, "hi": 2676, "gate": 2477, "measured": "2026-11-01 00:30 virtual autocal"},
+    "twist_L": {"zero": 0, "lo": 1526, "mid": 2048, "hi": 2570, "gate": 0, "measured": null},
+    "twist_R": {"zero": 0, "lo": 1457, "mid": 1897, "hi": 2159, "gate": 0, "measured": "2026-10-25 17:41 benchview"},
+    "pedal": {"zero": 0, "lo": 300, "mid": 300, "hi": 3800, "gate": 0, "measured": null}
+  }
+}

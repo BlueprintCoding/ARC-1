@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ARC-1 Pod v0.7</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&family=JetBrains+Mono:wght@500;600&display=swap">
+<style>
+/* Layout: full-height viewer on the left, part list + controls on the right (stacks on phones) */
+:root {
+  --paper: #eef0f2; --card: #ffffff; --ink: #1d2126; --muted: #5d6670; --line: #d5d9de; --accent: #d9622b; --soft: #fbe7dc;
+  --f-display: "Barlow Condensed", "Arial Narrow", sans-serif; --f-body: "Barlow", "Segoe UI", sans-serif; --f-mono: "JetBrains Mono", Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) { :root { --paper: #15181c; --card: #1e2227; --ink: #e8ebee; --muted: #9aa3ad; --line: #30363d; --accent: #f0864f; --soft: #3a2519; color-scheme: dark } }
+html, body { height: 100%; margin: 0; }
+body { background: var(--paper); color: var(--ink); font: 400 15px/1.45 var(--f-body); display: flex; flex-direction: column; }
+header { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 16px; border-bottom: 1px solid var(--line); background: var(--card); }
+header h1 { font: 700 24px var(--f-display); text-transform: uppercase; margin: 0 12px 0 0; }
+header a { font: 600 12px var(--f-mono); text-transform: uppercase; letter-spacing: .05em; padding: 6px 11px; border: 1px solid var(--line); border-radius: 6px; color: var(--ink); text-decoration: none; }
+main { flex: 1; display: grid; grid-template-columns: 1fr 330px; min-height: 0; }
+#view { position: relative; min-height: 360px; background: #f6f7f8; }
+#view canvas { display: block; width: 100%; height: 100%; cursor: grab; touch-action: none; }
+.hint { position: absolute; left: 12px; bottom: 10px; font: 500 12px var(--f-mono); color: #6b7380; pointer-events: none; }
+.bar { position: absolute; left: 12px; right: 12px; top: 12px; display: flex; gap: 10px; flex-wrap: wrap; align-items: center; background: rgba(255,255,255,.9); color: #1d2126; border: 1px solid #d5d9de; border-radius: 8px; padding: 8px 12px; }
+.bar label { display: flex; gap: 8px; align-items: center; font: 600 12px var(--f-mono); text-transform: uppercase; }
+.bar input[type=range] { width: 220px; max-width: 40vw; accent-color: #d9622b; }
+button { font: 600 12px var(--f-mono); text-transform: uppercase; padding: 7px 11px; border-radius: 6px; border: 1px solid #c9ced4; background: #fff; color: #1d2126; cursor: pointer; }
+button[aria-pressed="true"] { background: #1d2126; color: #fff; border-color: #1d2126; }
+aside { overflow-y: auto; border-left: 1px solid var(--line); background: var(--card); padding: 14px 16px; }
+aside h2 { font: 700 18px var(--f-display); text-transform: uppercase; margin: 6px 0 8px; }
+.part { display: grid; grid-template-columns: 18px 14px 1fr; gap: 8px; align-items: start; padding: 6px 4px; border-radius: 5px; cursor: pointer; }
+.part:hover { background: var(--soft); }
+.part input { margin: 3px 0 0; accent-color: #d9622b; }
+.sw { width: 14px; height: 14px; border-radius: 3px; margin-top: 2px; border: 1px solid rgba(0,0,0,.25); }
+.part b { font-weight: 600; } .part small { display: block; color: var(--muted); font-size: 12.5px; line-height: 1.3; }
+.note { font-size: 13.5px; color: var(--muted); border-top: 1px solid var(--line); margin-top: 12px; padding-top: 10px; }
+.note b { color: var(--ink); }
+.err { padding: 24px; }
+@media (max-width: 820px) { main { grid-template-columns: 1fr; grid-template-rows: 60vh auto; } aside { border-left: 0; border-top: 1px solid var(--line); } }
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="models/pod_v07.js"></script>
+</head>
+<body>
+<header>
+  <h1>Pod v0.7 — right side</h1>
+  <a href="../parts/index.html">Parts dictionary</a>
+  <a href="../guide/index.html">Build guide</a>
+</header>
+<main>
+  <div id="view">
+    <div class="bar">
+      <button id="play">Play</button>
+      <label for="ex">together<input id="ex" type="range" min="0" max="1000" value="600">apart</label>
+      <button id="cut" aria-pressed="false">Cut: off</button>
+      <button id="reset">Reset view</button>
+    </div>
+    <div class="hint">drag to turn · scroll to zoom · right-drag to move · right pod, lever at idle</div>
+  </div>
+  <aside>
+    <h2>Parts</h2>
+    <div id="list"></div>
+    <div class="note">
+      <b>What changed from v0.6</b>
+      <ol style="padding-left:18px;margin:6px 0">
+        <li><b>Split walls.</b> The front, back and console-side walls stop at z 50 (the old panel line), with a 3 mm lip on their inside half. The part above them now belongs to the lid. The outer wall (bearing 1, the stops, the wire slot) stays whole. With the lid off, the pivot is open from the side.</li>
+        <li><b>Lid.</b> It brings those walls and two ribs that drop over the tops of the pot wall and the bulkhead, so both stand tied once the lid is on. The same 4 × M3 × 12 lid screws.</li>
+        <li><b>Nyloc on its own.</b> An M8 washer, then the nyloc against bearing 2, tightened with a 13 mm spanner in the gap between the coupler and the bulkhead. It no longer sits in the coupler.</li>
+        <li><b>Coupler.</b> A sleeve on the bolt's thread: lever at idle, turn it until the click drops into its notch, then 2 × M3 × 3 grubs (front and back). The click now always lands at idle. The hex end is for holding it. Prints flat on its disc, no support.</li>
+        <li><b>Click</b> moved 7 mm towards the pot, under the new disc.</li>
+        <li><b>Gate insert.</b> Separate from the pod: 4.2 mm of wall round each stop pin, a straight slot for the axle head, printed standing up. Loaded on the bench, then 2 × M3 × 16 + 2 pegs onto the outer wall.</li>
+        <li><b>Bulkhead</b> (the inner wall with bearing 2) is its own part: printed flat so its bearing pocket is round, the bearing goes in on the bench, and with it out the crank bay is open for the springs. It slides down two rails onto the floor; 2 × M3 × 10 come up through the floor into nuts in its foot. Leave them loose until the bolt is in, then tighten: the bolt lines up the two bearings.</li>
+        <li><b>Thrust tube</b> starts 0.9 mm further out: the plunger head used to hit it at 48.6°, before the 50° stop.</li>
+        <li><b>Crank</b> clamped in the bolt stack: bearing | <b>ring</b> | crank | spacer | bearing, squeezed by the nyloc. The drive pins only slide through plain holes. Threaded into it, they pushed its bottom off the wall (both sit below the axis) and its top rocked.</li>
+        <li><b>Arm</b> (reprinted with the pod): wire exit at r 20 like the new pod, bolt-head pocket 12.93 (head 12.78), the 2 neck-screw pilots for the v0.7 grip head.</li>
+      </ol>
+      <b>Lid screws (2026-10-26).</b> They went into four d 9 columns standing 88 mm up from the floor, the M3 threaded into the PETG: the console's snapped like that (LESSONS 5w). Now each screw has a short block hanging on a wall just under the lid, a 45° gusset below it (prints without support) and a captive M3 nut slid in from inside. The two outboard ones hang on the outer wall. The two console-side ones sit in the front and back corners, which now stay full height in the body; the lid's walls are notched there. Same screw holes, same M3 × 12; the v0.6 shell's M3 × 30 cheek bolts still reach the outboard nuts.<br><br>
+      <b>Cut</b> steps through: <i>half</i> (y 0: the coupler, the nyloc gap, the click under the disc, the lid's ribs), <i>outboard screws</i> (y −50: block on the outer wall, nut slot, gusset) and <i>console-side screws</i> (y −75: the corner block and the full-height corner).
+    </div>
+  </aside>
+</main>
+<script>
+// [name, label, what, colour, explode offset in the pod frame (mm): +X outboard, +Y front, +Z up]
+const G = [70, 0, 0];   // the gate insert comes off along +X
+const PARTS = [
+  ["pod", "Pod body", "PETG (plate 2 / left: plate 5); 2026-10-26 lid screw blocks, not in the printed right pod", "#5b6068", [0, 0, 0]],
+  ["bulkhead", "Bulkhead", "printed, PETG (plate 2): slides down the rails, bearing 2 inside", "#7f8fa6", [0, 0, 160]],
+  ["bulk_screws", "2 × M3 × 10 + nuts", "up through the floor into the bulkhead's foot", "#8d939a", [0, 0, -40]],
+  ["lid_r", "Lid + upper walls", "PETG (plate 3, not printed), 4 × M3 × 12; walls notched at the two console-side corners", "#8a96a3", [0, 0, 120]],
+  ["lid_nuts", "4 × M3 nut (new)", "slid into the wall blocks from inside, before the lid goes on", "#8d939a", [0, 0, 30]],
+  ["gate_insert", "Gate insert", "printed, PETG (plate 2)", "#c0461b", G],
+  ["gate_insert_screws", "2 × M3 × 16", "insert onto the outer wall", "#8d939a", [110, 0, 0]],
+  ["gate_pins", "2 × M3 × 16 stop pins", "across the insert's bore", "#8d939a", [95, 0, 0]],
+  ["gate", "Gate plunger + 623", "click plunger, in from the inner end", "#d9a441", [70, -35, 20]],
+  ["gate_spring", "Gate spring D12098E", "", "#c39a3c", [70, -26, 15]],
+  ["gate_seat", "Seat", "", "#7a8088", [70, -18, 10]],
+  ["gate_nut", "M4 nut", "slides in from the side", "#8d939a", [70, -12, -20]],
+  ["gate_screw", "M4 × 12 preload", "", "#8d939a", [70, 30, -17]],
+  ["bearing1", "608 (outer wall)", "", "#b9c0c8", [45, 0, 0]],
+  ["washer", "M8 washer", "arm side", "#b9c0c8", [75, 0, 0]],
+  ["arm", "Lever arm", "printed, PETG (plate 1)", "#d8cbb0", [120, 0, 0]],
+  ["pins", "2 × M4 × 35 drive pins", "arm → crank", "#8d939a", [175, 0, 0]],
+  ["bolt", "M8 × 80", "head in the arm", "#8d939a", [200, 0, 0]],
+  ["cap", "Arm cap", "", "#646b74", [230, 0, 0]],
+  ["crank", "Crank + roller", "printed, PETG (plate 1)", "#d9622b", [0, 0, 95]],
+  ["spacer", "Spacer", "21.5 mm", "#9aa3ad", [0, 0, 75]],
+  ["ring", "Crank ring", "greased onto the outer 608", "#9aa3ad", [0, 0, 120]],
+  ["bearing2", "608 (bulkhead)", "pressed in on the bench", "#b9c0c8", [-25, 0, 160]],
+  ["nut_washer", "M8 washer", "nyloc side (new)", "#b9c0c8", [-40, 0, 0]],
+  ["nyloc", "M8 nyloc", "13 mm spanner, in the gap", "#8d939a", [-55, 0, 0]],
+  ["coupler", "Coupler", "printed, PETG (plate 1)", "#3b7dd8", [-85, 0, 0]],
+  ["pot", "Lever pot", "", "#4f8a5b", [-125, 0, 0]],
+  ["potgrub", "M3 × 3 grub", "pot shaft", "#8d939a", [-85, 0, 45]],
+  ["click", "Idle click plunger + 623", "", "#d9a441", [0, 0, 50]],
+  ["click_spring", "Click spring", "", "#c39a3c", [0, 0, 35]],
+  ["click_nut", "M4 nut", "", "#8d939a", [0, 0, 22]],
+  ["click_screw", "M4 × 12", "from underneath", "#8d939a", [0, 0, -30]],
+  ["plunger_t", "Thrust plunger", "", "#d9a441", [0, -25, 45]],
+  ["spring_t", "Thrust spring D11975", "", "#6bbf73", [0, -40, 45]],
+  ["seat_t", "Seat", "", "#7a8088", [0, -55, 45]],
+  ["peg_t", "M3 × 10 peg", "", "#8d939a", [0, -25, 70]],
+  ["m5_t", "M5 preload", "", "#8d939a", [0, -60, 0]],
+  ["m5nut_t", "M5 nut", "", "#8d939a", [0, 0, 40]],
+  ["plunger_b", "Brake plunger", "", "#d9a441", [0, 25, 45]],
+  ["spring_b", "Brake spring D12347Q", "", "#d06060", [0, 40, 45]],
+  ["seat_b", "Seat", "", "#7a8088", [0, 55, 45]],
+  ["peg_b", "M3 × 10 peg", "", "#8d939a", [0, 25, 70]],
+  ["m5_b", "M5 preload", "", "#8d939a", [0, 60, 0]],
+  ["m5nut_b", "M5 nut", "", "#8d939a", [0, 0, 40]],
+];
+const METAL = /screw|pins|bolt|nyloc|nut|washer|grub|bearing|peg|m5/;
+const view = document.getElementById("view");
+if (typeof THREE === "undefined" || !THREE.OrbitControls || !window.POD_MODELS || !("DecompressionStream" in window)) {
+  view.innerHTML = '<p class="err">The 3D view needs an internet connection (three.js loads from a CDN) and a recent Chrome, Edge or Firefox.</p>';
+  throw new Error("3D view unavailable");
+}
+const P3 = (x, y, z) => new THREE.Vector3(x, z, -y);     // pod frame (Z up) -> three.js (Y up)
+async function decode(name) {
+  const bin = Uint8Array.from(atob(window.POD_MODELS[name]), c => c.charCodeAt(0));
+  const buf = await new Response(new Blob([bin]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
+  const dv = new DataView(buf), nv = dv.getUint32(0, true), nt = dv.getUint32(4, true);
+  const off = [0, 1, 2].map(i => dv.getFloat32(8 + 4 * i, true)), sc = [0, 1, 2].map(i => dv.getFloat32(20 + 4 * i, true));
+  const q = new Int16Array(buf.slice(32, 32 + nv * 6)), pos = new Float32Array(nv * 3);
+  for (let i = 0; i < nv; i++) {
+    const x = q[3 * i] * sc[0] + off[0], y = q[3 * i + 1] * sc[1] + off[1], z = q[3 * i + 2] * sc[2] + off[2];
+    pos[3 * i] = x; pos[3 * i + 1] = z; pos[3 * i + 2] = -y;
+  }
+  const o = 32 + nv * 6;
+  const idx = nv > 65535 ? new Uint32Array(buf.slice(o, o + nt * 12)) : new Uint16Array(buf.slice(o, o + nt * 6));
+  let g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+  g.setIndex(new THREE.BufferAttribute(idx, 1));
+  const edges = new THREE.EdgesGeometry(g, 30);
+  g = g.toNonIndexed(); g.computeVertexNormals();
+  return { g, edges };
+}
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.localClippingEnabled = true;
+view.prepend(renderer.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color("#f6f7f8");
+const camera = new THREE.PerspectiveCamera(32, 1, 1, 5000);
+const controls = new THREE.OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+scene.add(new THREE.HemisphereLight(0xffffff, 0x8a8f96, 0.85));
+const sun = new THREE.DirectionalLight(0xffffff, 0.75); sun.position.set(-200, 300, 250); scene.add(sun);
+const fill = new THREE.DirectionalLight(0xffffff, 0.3); fill.position.set(250, 100, -200); scene.add(fill);
+const clip = new THREE.Plane(new THREE.Vector3(0, 0, -1), 0.01);   // keeps three z <= c, i.e. pod y >= -c
+const CUTS = [["off", null], ["half", 0.01], ["outboard screws", 50], ["console-side screws", 75]];
+let cutI = 0;
+const groups = {};
+const TARGET = P3(140, 0, 50);
+function resetView() { camera.position.copy(TARGET).add(new THREE.Vector3(260, 230, 420)); controls.target.copy(TARGET); controls.update(); }
+resetView();
+
+const list = document.getElementById("list");
+list.innerHTML = PARTS.map(([n, l, w, c]) => `<label class="part" for="p-${n}"><input type="checkbox" id="p-${n}" checked><span class="sw" style="background:${c}"></span><span><b>${l}</b><small>${w}</small></span></label>`).join("");
+PARTS.forEach(([n, , , c, ex]) => {
+  decode(n).then(({ g, edges }) => {
+    const mat = new THREE.MeshStandardMaterial({ color: c, roughness: 0.6, metalness: METAL.test(n) ? 0.45 : 0.05, side: THREE.DoubleSide, clippingPlanes: [] });
+    const grp = new THREE.Group();
+    grp.add(new THREE.Mesh(g, mat));
+    const lm = new THREE.LineBasicMaterial({ color: 0x15171c, transparent: true, opacity: 0.35, clippingPlanes: [] });
+    grp.add(new THREE.LineSegments(edges, lm));
+    grp.userData = { ex: P3(...ex), mats: [mat, lm] };
+    groups[n] = grp; scene.add(grp);
+    applyCut(); place();
+  });
+  document.getElementById("p-" + n).addEventListener("change", e => { if (groups[n]) groups[n].visible = e.target.checked; });
+});
+
+const ex = document.getElementById("ex");
+let t = ex.value / 1000;
+function place() { for (const n in groups) groups[n].position.copy(groups[n].userData.ex).multiplyScalar(t); }
+ex.addEventListener("input", () => { t = ex.value / 1000; playing = false; playBtn.textContent = "Play"; place(); });
+const cutBtn = document.getElementById("cut");
+function applyCut() { const c = CUTS[cutI][1]; if (c !== null) clip.constant = c; for (const n in groups) groups[n].userData.mats.forEach(m => { m.clippingPlanes = c === null ? [] : [clip]; m.needsUpdate = true; }); }
+cutBtn.addEventListener("click", () => { cutI = (cutI + 1) % CUTS.length; cutBtn.textContent = "Cut: " + CUTS[cutI][0]; cutBtn.setAttribute("aria-pressed", cutI > 0); applyCut(); });
+document.getElementById("reset").addEventListener("click", resetView);
+const playBtn = document.getElementById("play");
+let playing = false, dir = -1;
+playBtn.addEventListener("click", () => { playing = !playing; playBtn.textContent = playing ? "Pause" : "Play"; if (playing) dir = t > 0.5 ? -1 : 1; });
+
+function resize() { const r = view.getBoundingClientRect(); renderer.setSize(r.width, r.height, false); camera.aspect = r.width / r.height; camera.updateProjectionMatrix(); }
+new ResizeObserver(resize).observe(view); resize();
+let last = performance.now();
+renderer.setAnimationLoop(now => {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  if (playing) {
+    t += dir * dt / 2.2;
+    if (t <= 0 || t >= 1) { t = Math.max(0, Math.min(1, t)); dir = -dir; }
+    ex.value = Math.round(t * 1000); place();
+  }
+  controls.update(); renderer.render(scene, camera);
+});
+</script>
+</body>
+</html>

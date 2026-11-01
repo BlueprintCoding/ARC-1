@@ -1,0 +1,722 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ARC-1 Bench</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&family=JetBrains+Mono:wght@500;600&display=swap">
+<style>
+:root {
+  --bg: #121418; --card: #1b1e24; --card2: #22262d; --ink: #e8ebee; --muted: #8d96a0; --line: #2f343c;
+  --accent: #f0864f; --thrust: #4fb37a; --brake: #4f8fd9; --gate: #e5484d; --ab: #f0864f; --idle: #6b7380;
+  --f-display: "Barlow Condensed", "Arial Narrow", sans-serif; --f-body: "Barlow", "Segoe UI", sans-serif; --f-mono: "JetBrains Mono", Consolas, monospace;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); font: 400 14px/1.4 var(--f-body); }
+header { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 10px 16px; border-bottom: 1px solid var(--line); background: var(--card); }
+h1 { font: 700 22px var(--f-display); text-transform: uppercase; letter-spacing: .02em; margin: 0 8px 0 0; }
+h2 { font: 700 16px var(--f-display); text-transform: uppercase; letter-spacing: .04em; margin: 0 0 8px; color: var(--muted); }
+.pill { font: 600 12px var(--f-mono); padding: 4px 10px; border-radius: 99px; border: 1px solid var(--line); }
+.pill.ok { color: #0b1a10; background: var(--thrust); border-color: var(--thrust); }
+.pill.wait { color: #1d1206; background: #d9a441; border-color: #d9a441; }
+.pill.off { color: var(--ink); background: #3a3f47; }
+.mono { font-family: var(--f-mono); }
+.muted { color: var(--muted); }
+button { font: 600 12px var(--f-mono); text-transform: uppercase; padding: 7px 11px; border-radius: 6px; border: 1px solid var(--line); background: var(--card2); color: var(--ink); cursor: pointer; }
+button:hover { border-color: var(--accent); }
+button.primary { background: var(--accent); color: #1b1006; border-color: var(--accent); }
+input[type=text] { font: 500 13px var(--f-mono); padding: 7px 9px; border-radius: 6px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); width: 180px; }
+main { display: grid; grid-template-columns: 1fr 1fr 340px; gap: 12px; padding: 12px 16px; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; min-width: 0; }
+.span2 { grid-column: span 2; }
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px 12px; margin-top: 6px; }
+.stat b { display: block; font: 600 20px var(--f-mono); }
+.stat span { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+.row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.btns { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.btn { font: 600 12px var(--f-mono); padding: 8px 6px; border-radius: 6px; text-align: center; border: 1px solid var(--line); background: var(--card2); color: var(--muted); }
+.btn.on { background: var(--accent); color: #1b1006; border-color: var(--accent); }
+.btn.key { border-color: #59606a; color: var(--ink); }
+.bar { display: grid; grid-template-columns: 70px 1fr 54px; gap: 8px; align-items: center; margin: 5px 0; font: 500 12px var(--f-mono); }
+.track { position: relative; height: 12px; background: var(--card2); border-radius: 6px; overflow: hidden; }
+.fill { position: absolute; top: 0; bottom: 0; border-radius: 6px; }
+.mid { position: absolute; left: 50%; top: 0; bottom: 0; width: 1px; background: var(--muted); }
+.lamp { font: 700 13px var(--f-mono); padding: 6px 10px; border-radius: 6px; background: var(--card2); color: var(--muted); border: 1px solid var(--line); }
+.lamp.on { background: var(--ab); color: #1b1006; }
+.lamp.bad { background: var(--gate); color: #fff; }
+table { border-collapse: collapse; width: 100%; font: 500 12.5px var(--f-mono); }
+td, th { text-align: left; padding: 3px 6px; border-bottom: 1px solid var(--line); }
+th { color: var(--muted); font-weight: 600; }
+tr.dim td { color: #5a626c; }
+.log { font: 500 12px var(--f-mono); max-height: 220px; overflow-y: auto; white-space: pre-wrap; color: var(--muted); }
+.log div.mark { color: var(--accent); }
+canvas { width: 100%; height: 190px; display: block; }
+.quick { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.quick button { text-transform: none; font-weight: 500; }
+label.chk { display: flex; gap: 6px; align-items: center; font: 500 12px var(--f-mono); color: var(--muted); }
+.auto { position: fixed; left: 50%; top: 70px; transform: translateX(-50%); z-index: 10; width: min(720px, calc(100% - 32px));
+  background: #0d0f12f0; border: 2px solid var(--accent); border-radius: 14px; padding: 18px 22px; text-align: center; box-shadow: 0 10px 40px #000a; }
+.auto .step { font: 600 13px var(--f-mono); color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+.auto .what { font: 700 34px/1.15 var(--f-display); text-transform: uppercase; margin: 6px 0; }
+.auto .how { color: var(--muted); font-size: 15px; }
+.auto .count { font: 700 64px var(--f-mono); margin: 8px 0 4px; }
+.auto .count.rec { color: var(--gate); }
+.auto .live { font: 600 15px var(--f-mono); color: var(--muted); }
+.res td.ok { color: var(--thrust); } .res td.bad { color: var(--gate); } .res td.info { color: #d9a441; }
+.disabled-axis { opacity: .42; filter: grayscale(1); }
+.disabled-axis .pill { opacity: 1; filter: none; }
+@media (max-width: 1100px) { main { grid-template-columns: 1fr 1fr; } .side { grid-column: span 2; } }
+@media (max-width: 700px) { main { grid-template-columns: 1fr; } .span2, .side { grid-column: auto; } }
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/htm@3.1.1/dist/htm.umd.js"></script>
+</head>
+<body>
+<div id="root"></div>
+<script>
+const { useState, useEffect, useRef } = React;
+const html = htm.bind(React.createElement);
+
+// Firmware constants (firmware/PodWheel/config.h)
+const POT_DEG = 235, COUNTS = 4092 / POT_DEG, CAL_END_MARGIN = 0.03;
+const LEVER = { fwd: 50, gate: 40, back: 15, dead: 1.5, abOn: 2.5 };
+const TWIST_MIN = 10;
+const HIST_S = 20;
+const AX = ["lever L", "lever R", "twist L", "twist R", "pedal"];
+const AX_KEYS = ["lever_L", "lever_R", "twist_L", "twist_R", "pedal"];   // firmware/calibration.json
+const SIDES = {
+  R: { name: "Right", lever: 1, twist: 3, thumb: "BOOST", trig: "TRIGGER_R" },
+  L: { name: "Left", lever: 0, twist: 2, thumb: "DRIFT", trig: "ABILITY" },
+};
+const BTN_LABEL = { BOOST: "R thumb (air brake)", TRIGGER_R: "R trigger", DRIFT: "L thumb", ABILITY: "L trigger" };
+const SIDE_COL = { L: "#5d9be0", R: "#f0864f" };
+const PINS = ["A4", "A1", "A2", "A3", "A6"];
+const SCOPES = { L: "Left", R: "Right", B: "Both" };
+const scopeSides = (sc) => sc === "B" ? ["L", "R"] : [sc];
+// Temporarily unavailable hardware. Keep its raw input visible, but exclude it
+// from the dashboard, diagnostics, calibration and automatic test.
+const DISABLED_AXES = new Set(["twist_L", "twist_R"]);
+const twistEnabled = (sd) => !DISABLED_AXES.has(AX_KEYS[sd.twist]);
+const ANY_TWIST_ENABLED = Object.values(SIDES).some(twistEnabled);
+// chart series: [key, colour, dash] - levers solid, twists dashed
+const SERIES = [["lL", SIDE_COL.L, []], ["lR", SIDE_COL.R, []]];
+const emptyMm = () => ({ L: { lmin: null, lmax: null, tmin: null, tmax: null }, R: { lmin: null, lmax: null, tmin: null, tmax: null } });
+
+// Wiring faults seen in the raw stream: two pots that read the same while moving are bridged, or one
+// wiper is not connected (a floating input copies the channel read just before it, LESSONS 13).
+// A wiper pinned at a rail is on 5 V / GND, or its pot sits at the end of its track.
+const TRACK_N = 200;   // 10 s at 20 Hz
+function wiringWarnings(buf) {
+  const out = [];
+  if (buf.length < 40) return out;
+  const col = (i) => buf.map(r => r[i]);
+  const range = (a) => Math.max(...a) - Math.min(...a);
+  for (let i = 0; i < 4; i++) for (let j = i + 1; j < 4; j++) {
+    if (DISABLED_AXES.has(AX_KEYS[i]) || DISABLED_AXES.has(AX_KEYS[j])) continue;
+    const a = col(i), b = col(j);
+    if (range(a) < 60 || range(b) < 60) continue;
+    const d = Math.max(...a.map((v, n) => Math.abs(v - b[n])));
+    if (d <= 8) out.push(`${PINS[i]} (${AX[i]}) and ${PINS[j]} (${AX[j]}) read the same while moving (≤ ${d} counts apart): ` +
+      `a solder bridge between them, or the ${AX[j]} wiper wire isn't connected and ${PINS[j]} floats.`);
+  }
+  for (let i = 0; i < 4; i++) {
+    if (DISABLED_AXES.has(AX_KEYS[i])) continue;
+    const last = col(i).slice(-10), m = last.reduce((x, y) => x + y, 0) / last.length;
+    if (m > 4040 || m < 55) out.push(`${PINS[i]} (${AX[i]}) sits at ${m.toFixed(0)}, a rail: wiper on ${m > 2048 ? "5 V" : "GND"}, ` +
+      `or the pot is at the end of its track (wrong leg on the wiper, or the coupler mounted off-centre).`);
+  }
+  return out;
+}
+
+// Same mapping as leverDeg() in PodWheel.ino: idle 0, gate wall 40, front stop 50, brake -15
+function fwLeverDeg(raw, c) {
+  const hiFwd = c.gate ? c.gate > c.mid : c.hi - c.mid > c.mid - c.lo;
+  const d = hiFwd ? raw - c.mid : c.mid - raw;
+  const m = 1 - CAL_END_MARGIN, fwdEnd = (hiFwd ? c.hi - c.mid : c.mid - c.lo) * m, backEnd = (hiFwd ? c.mid - c.lo : c.hi - c.mid) * m;
+  const cl = (v) => Math.max(0, Math.min(1, v));
+  if (d < 0) return backEnd > 0 ? -cl(-d / backEnd) * LEVER.back : 0;
+  const g = c.gate ? Math.abs(c.gate - c.mid) * m : fwdEnd * LEVER.gate / LEVER.fwd;
+  if (d <= g) return g > 0 ? d / g * LEVER.gate : 0;
+  const rest = fwdEnd - g;
+  return LEVER.gate + (rest > 0 ? cl((d - g) / rest) : 1) * (LEVER.fwd - LEVER.gate);
+}
+// Twist in (approximate) real degrees from its rest, + towards hi
+const twistDeg = (raw, c) => (raw - c.mid) / COUNTS;
+
+const load = (k, d) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } };
+const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+const ui = (params) => fetch("/ui?" + new URLSearchParams(params)).catch(() => {});
+const fmt = (v, n = 1) => (v == null || isNaN(v)) ? "–" : (v >= 0 ? "+" : "") + v.toFixed(n);
+
+// Arc gauge: angle range [a0, a1] (deg) drawn over 240° of dial; zones, ticks, needle, min/max marks
+function Gauge({ value, min, max, a0, a1, zones, lines, unit }) {
+  const W = 300, H = 190, cx = 150, cy = 160, R = 120;
+  const toA = (v) => (-120 + 240 * (Math.max(a0, Math.min(a1, v)) - a0) / (a1 - a0)) * Math.PI / 180;
+  const pt = (v, r) => [cx + r * Math.sin(toA(v)), cy - r * Math.cos(toA(v))];
+  const arc = (v0, v1, r) => { const [x0, y0] = pt(v0, r), [x1, y1] = pt(v1, r);
+    const large = (toA(v1) - toA(v0)) > Math.PI ? 1 : 0; return `M${x0} ${y0} A${r} ${r} 0 ${large} 1 ${x1} ${y1}`; };
+  const ticks = [];
+  for (let v = Math.ceil(a0 / 10) * 10; v <= a1; v += 10) {
+    const [x0, y0] = pt(v, R - 18), [x1, y1] = pt(v, R - 8), [tx, ty] = pt(v, R - 30);
+    ticks.push(html`<g key=${v}><line x1=${x0} y1=${y0} x2=${x1} y2=${y1} stroke="#59606a" stroke-width="2"/>
+      <text x=${tx} y=${ty + 4} fill="#8d96a0" font-size="11" text-anchor="middle" font-family="JetBrains Mono">${v}</text></g>`);
+  }
+  const [nx, ny] = value == null ? [cx, cy - R] : pt(value, R - 4);
+  const mark = (v, c) => { if (v == null || !isFinite(v)) return null; const [x0, y0] = pt(v, R + 2), [x1, y1] = pt(v, R + 12);
+    return html`<line x1=${x0} y1=${y0} x2=${x1} y2=${y1} stroke=${c} stroke-width="3"/>`; };
+  return html`<svg viewBox="0 0 ${W} ${H}" style=${{ width: "100%", maxWidth: "380px", display: "block", margin: "0 auto" }}>
+    <path d=${arc(a0, a1, R)} stroke="#2f343c" stroke-width="14" fill="none"/>
+    ${zones.map(([v0, v1, c], i) => html`<path key=${i} d=${arc(v0, v1, R)} stroke=${c} stroke-width="14" fill="none" opacity="0.85"/>`)}
+    ${lines.map(([v, c], i) => { const [x0, y0] = pt(v, R - 10), [x1, y1] = pt(v, R + 10);
+      return html`<line key=${i} x1=${x0} y1=${y0} x2=${x1} y2=${y1} stroke=${c} stroke-width="3"/>`; })}
+    ${ticks}
+    ${mark(min, "#8d96a0")}${mark(max, "#8d96a0")}
+    ${value != null && html`<line x1=${cx} y1=${cy} x2=${nx} y2=${ny} stroke="#e8ebee" stroke-width="4" stroke-linecap="round"/>`}
+    <circle cx=${cx} cy=${cy} r="8" fill="#e8ebee"/>
+    <text x=${cx} y=${cy - 40} fill="#e8ebee" font-size="30" font-weight="600" text-anchor="middle" font-family="JetBrains Mono">${value == null ? "–" : fmt(value)}${unit}</text>
+  </svg>`;
+}
+
+function Chart({ hist }) {
+  const ref = useRef();
+  useEffect(() => {
+    const c = ref.current; if (!c) return;
+    const dpr = window.devicePixelRatio || 1, w = c.clientWidth, h = c.clientHeight;
+    if (c.width !== w * dpr) { c.width = w * dpr; c.height = h * dpr; }
+    const g = c.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
+    const now = hist.length ? hist[hist.length - 1].t : 0, lo = -30, hi = 60;
+    const X = (t) => w - 40 - (now - t) / HIST_S * (w - 50), Y = (v) => 8 + (hi - Math.max(lo, Math.min(hi, v))) / (hi - lo) * (h - 16);
+    g.font = "11px JetBrains Mono"; g.fillStyle = "#8d96a0";
+    for (const v of [-20, -10, 0, 10, 20, 30, 40, 50]) {
+      g.strokeStyle = v === 0 ? "#59606a" : v === LEVER.gate ? "#e5484d" : "#2a2e35"; g.lineWidth = 1;
+      g.beginPath(); g.moveTo(10, Y(v)); g.lineTo(w - 40, Y(v)); g.stroke(); g.fillText(v + "°", w - 34, Y(v) + 4);
+    }
+    const line = (key, col) => { g.strokeStyle = col; g.lineWidth = 2; g.beginPath(); let first = true;
+      for (const s of hist) { const v = s[key]; if (v == null) { first = true; continue; }
+        const x = X(s.t), y = Y(v); first ? g.moveTo(x, y) : g.lineTo(x, y); first = false; } g.stroke(); };
+    for (const [key, col, dash] of SERIES) { g.setLineDash(dash); line(key, col); }
+    g.setLineDash([]);
+  });
+  return html`<canvas ref=${ref}></canvas>`;
+}
+
+function Bar({ label, v, signed, color }) {
+  const val = v ?? 0, pct = Math.min(1, Math.abs(val)) * (signed ? 50 : 100);
+  const style = signed ? (val >= 0 ? { left: "50%", width: pct + "%" } : { left: (50 - pct) + "%", width: pct + "%" }) : { left: 0, width: pct + "%" };
+  return html`<div class="bar"><span>${label}</span><div class="track">${signed && html`<div class="mid"></div>`}
+    <div class="fill" style=${{ ...style, background: color }}></div></div><span style=${{ textAlign: "right" }}>${v == null ? "–" : val.toFixed(2)}</span></div>`;
+}
+
+// Automatic test: each step gives PREP_S to get into position, then records REC_S while you hold it.
+// With both sides, every step runs on both at once and is checked side by side.
+const PREP_S = 3, REC_S = 1.5;
+const near = (v, target, tol) => v != null && Math.abs(v - target) <= tol;
+const twistPeak = (r) => Math.abs(r.twistMax) > Math.abs(r.twistMin) ? r.twistMax : r.twistMin;
+const makeTestSteps = (sd, both) => {
+  const hasTwist = twistEnabled(sd), lv = both ? "both levers" : "the lever", hold = both ? "Levers stay on their idle click." : "Hold the lever at idle with the other hand.";
+  return [
+  { id: "idle", what: "Let go of everything", how: `${both ? "Levers" : "Lever"} at idle, hands off the grips. Sets the 0°.`, zero: true,
+    check: (r) => [r.leverSd < 0.3 && (!hasTwist || r.twistSd < 0.3), `noise σ lever ${r.leverSd.toFixed(2)}°, twist ${hasTwist ? r.twistSd.toFixed(2) + "°" : "disabled"}`] },
+  { id: "gate_wall", what: both ? "Push both to the gate wall" : "Push to the gate wall", how: `Forward until you feel the wall. Don't cross it.`,
+    check: (r) => [near(r.leverMax, LEVER.gate, 3), `wall at ${fmt(r.leverMax)}° (design ${LEVER.gate}°)`] },
+  { id: "front_stop", what: "Through the gate to the front stop", how: `${both ? "Both levers" : "The lever"} all the way forward, hold it.`,
+    check: (r) => [near(r.leverMax, LEVER.fwd, 3), `front stop ${fmt(r.leverMax)}° (design ${LEVER.fwd}°)`] },
+  { id: "return_fwd", what: "Let go", how: `Release ${lv} from forward. Hands off.`,
+    check: (r) => [Math.abs(r.lever) <= LEVER.dead, `rests at ${fmt(r.lever)}° (idle zone ±${LEVER.dead}°)`] },
+  { id: "full_brake", what: "Full brake", how: `Pull ${lv} all the way back, hold it.`,
+    check: (r) => [near(r.leverMin, -LEVER.back, 3), `brake stop ${fmt(r.leverMin)}° (design −${LEVER.back}°)`] },
+  { id: "return_brake", what: "Let go", how: `Release ${lv} from the brake. Hands off.`,
+    check: (r) => [Math.abs(r.lever) <= LEVER.dead, `rests at ${fmt(r.lever)}° (idle zone ±${LEVER.dead}°)`] },
+  { id: "twist_fwd", what: both ? "Twist both grips forward, fully" : "Twist the grip forward, fully", how: hold,
+    check: (r) => hasTwist ? [Math.abs(twistPeak(r)) >= TWIST_MIN, `twist ${fmt(twistPeak(r))}° (need ≥ ${TWIST_MIN}°), lever at ${fmt(r.lever)}°`] : [true, "twist disabled"] },
+  { id: "twist_back", what: both ? "Twist both grips back, fully" : "Twist the grip back, fully", how: hold,
+    check: (r) => hasTwist ? [Math.abs(twistPeak(r)) >= TWIST_MIN, `twist ${fmt(twistPeak(r))}° (need ≥ ${TWIST_MIN}°), lever at ${fmt(r.lever)}°`] : [true, "twist disabled"] },
+  { id: "twist_return", what: both ? "Let go of the grips" : "Let go of the grip", how: "Hands off. It should centre itself.",
+    check: (r) => hasTwist ? [Math.abs(r.twist) <= 1.5, `rests at ${fmt(r.twist)}° (want within ±1.5°)`] : [true, "twist disabled"] },
+  { id: "push_no_wrist", what: both ? "Push both levers by the grips, wrists still" : "Push the lever by the grip, wrist still",
+    how: "To the gate, without turning your wrist. Hold it.",
+    info: true, check: (r) => [true, hasTwist ? `lever ${fmt(r.lever)}°, twist ${fmt(r.twist)}°: ${r.lever ? (r.twist / r.lever).toFixed(2) : "–"}° of twist per ° of lever` : `lever ${fmt(r.lever)}°, twist disabled`] },
+  { id: "thumb", what: both ? "Press both thumb buttons" : "Press the thumb button", how: "Keep it pressed.", btn: sd.thumb,
+    check: (r) => [r.btns[sd.thumb], r.btns[sd.thumb] ? "seen" : "not seen"] },
+  { id: "trigger", what: both ? "Pull both triggers" : "Pull the trigger", how: "Keep it pulled.", btn: sd.trig,
+    check: (r) => [r.btns[sd.trig], r.btns[sd.trig] ? "seen" : "not seen"] },
+  ];
+};
+
+// Guided calibration: each step keeps the raw means; computeCal() turns them into calibration.json values.
+// With both sides, both levers (and grips) do each step at the same time.
+const makeCalSteps = (grip, both) => [
+  { id: "idle", what: "Let go of everything", how: `${both ? "Levers" : "Lever"} on the idle click, hands off the grips.` },
+  { id: "brake", what: "Full brake", how: `Pull ${both ? "both levers" : "the lever"} back to the stop and hold.` },
+  { id: "front", what: "Front stop", how: `Through the gate, ${both ? "both levers" : "the lever"} all the way forward, hold.` },
+  { id: "gate", what: "Lean on the gate wall", how: "Back from the front stop to the gate, or up from idle: rest on the wall, don't cross it." },
+  { id: "idle2", what: "Let go of everything", how: `${both ? "Levers" : "Lever"} back on the idle click, hands off.` },
+  ...(grip ? [
+    { id: "tfwd", what: both ? "Twist both grips forward, fully" : "Twist the grip forward, fully", how: both ? "Levers stay on their idle click." : "Hold the lever at idle with the other hand." },
+    { id: "tback", what: both ? "Twist both grips back, fully" : "Twist the grip back, fully", how: both ? "Levers stay on their idle click." : "Hold the lever at idle with the other hand." },
+    { id: "trest", what: both ? "Let go of the grips" : "Let go of the grip", how: "Hands off, let it centre itself." }] : []),
+];
+
+function computeCal(rec, sd, old, grip) {
+  const li = sd.lever, ti = sd.twist, warn = [], note = [], R = Math.round, stamp = new Date().toLocaleString("sv-SE").slice(0, 16);   // local time, 2026-10-24 19:24
+  const g = (id, i) => rec[id] ? rec[id][i] : null;
+  const m1 = g("idle", li), m2 = g("idle2", li), brake = g("brake", li), mid = (m1 + m2) / 2;
+  let front = g("front", li), gate = g("gate", li);
+  // Both forward of idle and the "gate" reading went further: the front step stopped on the gate wall
+  // (seen on both levers 2026-10-31). The farther one is the stop.
+  if ((front - mid) * (gate - mid) > 0 && Math.abs(gate - mid) > Math.abs(front - mid)) {
+    [front, gate] = [gate, front];
+    note.push(`front and gate swapped: the front step read ${((gate - mid) / COUNTS).toFixed(1)}°, the gate step ${((front - mid) / COUNTS).toFixed(1)}°: the front step stopped on the gate wall`);
+  }
+  const lever = { zero: 0, lo: R(Math.min(brake, front)), mid: R(mid), hi: R(Math.max(brake, front)), gate: R(gate),
+                  measured: stamp + " benchview" };
+  const spread = Math.abs(m1 - m2) / COUNTS;
+  if (spread > 1) warn.push(`idle not repeatable: the two idle steps are ${spread.toFixed(1)}° apart`);
+  if (Math.abs(front - lever.mid) <= Math.abs(brake - lever.mid)) warn.push("forward travel is not longer than the brake: steps done in the wrong order?");
+  if (!(Math.min(lever.mid, front) < gate && gate < Math.max(lever.mid, front))) warn.push("the gate is not between idle and the front stop: gate step missed?");
+  const out = {};
+  // brake and front on the same side of idle: the axis would be inverted on the board (stuck thrust, no brake)
+  if ((brake - mid) * (front - mid) >= 0) warn.push(`brake (${R(brake)}) and front (${R(front)}) are on the same side of idle (${R(mid)}): lever not saved. Pot slipping, or the brake step not held?`);
+  else out[AX_KEYS[li]] = lever;
+  if (grip) {
+    const a = g("tfwd", ti), b = g("tback", ti), mid = R((g("idle", ti) + g("trest", ti)) / 2);
+    const tw = { zero: 0, lo: R(Math.min(a, b)), mid, hi: R(Math.max(a, b)), gate: 0, measured: stamp + " benchview" };
+    const short = Math.min(tw.hi - mid, mid - tw.lo) / COUNTS;
+    if (short < TWIST_MIN) warn.push(`twist: only ${short.toFixed(1)}° on one side (need ${TWIST_MIN}°): grip not saved`);
+    else out[AX_KEYS[ti]] = tw;
+  }
+  const axes = { ...old.axes };
+  for (const k in out) axes[k] = out[k];
+  return { cal: { ...old, axes }, changed: Object.keys(out), warn, note };
+}
+
+// Console wiring test: waits for each button in turn (no timer). Any other button that goes down is
+// logged as a mismatch (wires swapped / wrong PCF input). ARM is a toggle: one step per position.
+// The LED and the grip motors can't be read back: those steps ask you (manual).
+const makeConsoleSteps = (sides) => [
+  ...["UP", "DOWN", "LEFT", "RIGHT"].map((b, i) => ({ id: b, btn: b, what: `Press D-pad ${b}`, how: `PCF8574 P${i}` })),
+  { id: "START", btn: "START", what: "Press START", how: "PCF8574 P5" },
+  { id: "CIRCLE", btn: "CIRCLE", what: "Press CIRCLE", how: "PCF8574 P6" },
+  { id: "VIEW", btn: "VIEW", what: "Press VIEW", how: "PCF8574 P7" },
+  { id: "ARM_up", btn: "ARM", want: "1", what: "Flip ARM up (armed)", how: "PCF8574 P4: the throw that closes with the lever up" },
+  { id: "ARM_down", btn: "ARM", want: "0", what: "Flip ARM down", how: "it must read released again" },
+  ...sides.flatMap(k => [
+    { id: "thumb_" + k, btn: SIDES[k].thumb, what: `Press the ${SIDES[k].name.toLowerCase()} thumb button`, how: k === "R" ? "pin 6, blue wire" : "pin 7, blue wire" },
+    { id: "trigger_" + k, btn: SIDES[k].trig, what: `Pull the ${SIDES[k].name.toLowerCase()} trigger`, how: k === "R" ? "pin 0 (RX), white wire" : "pin 8, white wire" }]),
+  { id: "led", manual: true, what: "Flip ARM up: is the LED on?", how: "LED: pin 1 (TX) through 330 Ω, long leg to the resistor. On with ARM up (double blink = PCF8574 missing)" },
+  ...sides.map(k => ({ id: "haptic_" + k, manual: true, haptic: k, what: `Does the ${SIDES[k].name.toLowerCase()} grip buzz?`,
+    how: `pin ${k === "L" ? 9 : 10} → 1 kΩ → NPN; motor on the red (+) and purple (−) wires. No buzz: check the transistor's legs (E to GND) and the diode's band (to +5 V).` })),
+];
+
+function summarise(rec, buttons, k) {
+  const L = rec.map(x => x.sides[k].lever).filter(v => v != null), T = rec.map(x => x.sides[k].twist).filter(v => v != null);
+  const mean = (a) => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
+  const sd = (a) => { const m = mean(a); return a.length ? Math.sqrt(a.reduce((x, y) => x + (y - m) ** 2, 0) / a.length) : 0; };
+  const btns = {}; buttons.forEach((b, i) => { btns[b] = rec.some(x => x.btn && x.btn[i] === "1"); });
+  return { n: rec.length, lever: mean(L), twist: mean(T), leverMin: Math.min(...L), leverMax: Math.max(...L),
+    twistMin: Math.min(...T), twistMax: Math.max(...T), leverSd: sd(L), twistSd: sd(T), btns,
+    rawMean: rec.length ? [0, 1, 2, 3, 4].map(i => mean(rec.map(x => x.raw[i]))) : null };
+}
+const fix = (v, n = 2) => v == null || !isFinite(v) ? null : +v.toFixed(n);
+const sumLog = (r) => ({ lever: fix(r.lever), lever_min: fix(r.leverMin), lever_max: fix(r.leverMax), lever_sd: fix(r.leverSd, 3),
+  twist: fix(r.twist), twist_min: fix(r.twistMin), twist_max: fix(r.twistMax), twist_sd: fix(r.twistSd, 3) });
+
+function App() {
+  const [status, setStatus] = useState({ state: "starting" });
+  const [s, setS] = useState(null);
+  const [hz, setHz] = useState(0);
+  const [buttons, setButtons] = useState([]);
+  const [logPath, setLogPath] = useState("");
+  const [lines, setLines] = useState([]);
+  const blank = { L: { lever: null, twist: null }, R: { lever: null, twist: null } };
+  const [zero, setZero] = useState(() => load("bv.zero2", blank));
+  const [inv, setInv] = useState(() => load("bv.inv2", { L: { lever: false, twist: false }, R: { lever: false, twist: false } }));
+  const [mm, setMm] = useState(emptyMm);
+  const [label, setLabel] = useState("");
+  const [, tick] = useState(0);
+  const hist = useRef([]), rawBuf = useRef([]), track = useRef([]), times = useRef([]);
+  const [auto, setAuto] = useState(null);          // { kind: "test" | "cal", sides, grip, i, phase: "prep" | "rec", until }
+  const [scope, setScope] = useState(() => load("bv.scope", "B"));
+  const [grip, setGrip] = useState(() => ANY_TWIST_ENABLED && load("bv.grip", true));
+  const [calFile, setCalFile] = useState(null);     // firmware/calibration.json
+  const [calProp, setCalProp] = useState(null);     // { cal, changed, warn } from the guided calibration
+  const [boardCal, setBoardCal] = useState(null);   // last [CALDUMP]
+  const [flashLog, setFlashLog] = useState([]);
+  const [ledPct, setLedPct] = useState(null);       // the board's LED brightness, from its [LED] line
+  const ledTimer = useRef(null);
+  const [cons, setCons] = useState(null);           // console test: { sides, i, results: [...], wrong: [] }
+  const consRef = useRef(null), prevBtn = useRef(null);
+  consRef.current = cons;
+  const calRef = useRef(null), calRec = useRef({});
+  calRef.current = calFile;
+  const stepsOf = (a) => a.kind === "cal" ? makeCalSteps(a.grip && ANY_TWIST_ENABLED, a.sides.length > 1) : makeTestSteps(SIDES[a.sides[0]], a.sides.length > 1);
+  const [results, setResults] = useState([]);
+  const [resKind, setResKind] = useState(null);     // what the results table shows: "test" | "cal" | "console"
+  const autoRef = useRef(null), recBuf = useRef([]), buttonsRef = useRef([]);
+  autoRef.current = auto; buttonsRef.current = buttons;
+  const zeroRef = useRef(zero), invRef = useRef(inv);
+  zeroRef.current = zero; invRef.current = inv;
+
+  const toDeg = (raw, z, flip) => (z == null || raw == null) ? null : (raw - z) / COUNTS * (flip ? -1 : 1);
+  const loadCal = () => fetch("/cal").then(r => r.json()).then(setCalFile).catch(() => {});
+  // lever and twist of one side, in degrees: the calibration file's mapping if it has one, else Set idle
+  const sideVals = (raw, k) => {
+    const sx = SIDES[k], ax = calRef.current?.axes, z = zeroRef.current[k], f = invRef.current[k];
+    const lc = ax?.[AX_KEYS[sx.lever]], tc = ax?.[AX_KEYS[sx.twist]];
+    return { lever: lc?.measured ? fwLeverDeg(raw[sx.lever], lc) : toDeg(raw[sx.lever], z.lever, f.lever),
+             twist: twistEnabled(sx) ? (tc?.measured ? twistDeg(raw[sx.twist], tc) : toDeg(raw[sx.twist], z.twist, f.twist)) : null };
+  };
+
+  useEffect(() => {
+    fetch("/meta").then(r => r.json()).then(m => { setButtons(m.buttons); setLogPath(m.log); }).catch(() => {});
+    loadCal();
+    const es = new EventSource("/events");
+    es.onopen = () => fetch("/caldump").catch(() => {});   // ask the board for its calibration + LED brightness
+    es.onmessage = (e) => {
+      const m = JSON.parse(e.data);
+      if (m.kind === "status") setStatus(m);
+      else if (m.kind === "log") setLines(l => [...l.slice(-200), { text: m.text }]);
+      else if (m.kind === "caldump") setBoardCal(m);
+      else if (m.kind === "led") setLedPct(m.pct);
+      else if (m.kind === "flash") setFlashLog(l => [...l.filter(x => x.stage !== m.stage), m]);
+      else if (m.kind === "sample") {
+        const sides = { L: sideVals(m.raw, "L"), R: sideVals(m.raw, "R") };
+        const t = m.t;
+        hist.current.push({ t, lL: sides.L.lever, lR: sides.R.lever, tL: sides.L.twist, tR: sides.R.twist });
+        while (hist.current.length && t - hist.current[0].t > HIST_S) hist.current.shift();
+        rawBuf.current.push(m.raw); if (rawBuf.current.length > 20) rawBuf.current.shift();
+        track.current.push(m.raw); if (track.current.length > TRACK_N) track.current.shift();
+        times.current.push(performance.now()); while (times.current.length > 40) times.current.shift();
+        const mn = (a, b) => b == null ? a : Math.min(a ?? b, b), mx = (a, b) => b == null ? a : Math.max(a ?? b, b);
+        setMm(o => Object.fromEntries(["L", "R"].map(k => [k, { lmin: mn(o[k].lmin, sides[k].lever), lmax: mx(o[k].lmax, sides[k].lever),
+          tmin: mn(o[k].tmin, sides[k].twist), tmax: mx(o[k].tmax, sides[k].twist) }])));
+        if (autoRef.current?.phase === "rec") recBuf.current.push({ sides, btn: m.btn, raw: m.raw });
+        if (consRef.current) consoleSample(m.btn);
+        prevBtn.current = m.btn;
+        setS({ ...m, sides });
+      }
+    };
+    const iv = setInterval(() => {
+      const ts = times.current; setHz(ts.length > 1 ? (ts.length - 1) * 1000 / (ts[ts.length - 1] - ts[0]) : 0); tick(x => x + 1);
+    }, 500);
+    return () => { es.close(); clearInterval(iv); };
+  }, []);
+
+  const avgRaw = (i) => { const b = rawBuf.current.slice(-10); return b.length ? b.reduce((a, r) => a + r[i], 0) / b.length : null; };
+  const noise = (i) => { const b = rawBuf.current; if (b.length < 5) return null; const m = b.reduce((a, r) => a + r[i], 0) / b.length;
+    return Math.sqrt(b.reduce((a, r) => a + (r[i] - m) ** 2, 0) / b.length); };
+
+  const setIdle = () => {
+    const z = Object.fromEntries(["L", "R"].map(k => [k, { lever: avgRaw(SIDES[k].lever), twist: avgRaw(SIDES[k].twist) }]));
+    setZero(z); save("bv.zero2", z); resetMm(false);
+    hist.current = [];
+    ui({ action: "set_idle", raw: [0, 1, 2, 3].map(i => avgRaw(i)?.toFixed(1)).join(" ") });
+  };
+  const resetMm = (log = true) => { setMm(emptyMm()); if (log) ui({ action: "reset_minmax" }); };
+  const flip = (k, ax) => { const n = { ...inv, [k]: { ...inv[k], [ax]: !inv[k][ax] } }; setInv(n); save("bv.inv2", n); resetMm(false); hist.current = [];
+    ui({ action: "invert", side: k, axis: ax, on: n[k][ax] ? 1 : 0 }); };
+  const mark = (text) => {
+    const l = (text ?? label).trim(); if (!l || !s) return;
+    ui({ action: "mark", label: l, raw: s.raw.join(" "),
+         ...Object.fromEntries(["L", "R"].flatMap(k => [[k + "_lever_deg", fix(s.sides[k].lever)], [k + "_twist_deg", fix(s.sides[k].twist)],
+           [k + "_lever_min", fix(mm[k].lmin)], [k + "_lever_max", fix(mm[k].lmax)], [k + "_twist_min", fix(mm[k].tmin)], [k + "_twist_max", fix(mm[k].tmax)]])),
+         thrust: s.thrust, brake: s.brake, yaw: s.yaw, pitch: s.pitch, ab: s.ab ? 1 : 0, btn: s.btn });
+    setLines(x => [...x.slice(-200), { text: `MARK ${l}: L lever ${fmt(s.sides.L.lever)}° twist ${fmt(s.sides.L.twist)}° · R lever ${fmt(s.sides.R.lever)}° twist ${fmt(s.sides.R.twist)}° · raw ${s.raw.join(" ")}`, mark: true }]);
+    if (text == null) setLabel("");
+  };
+  const newSession = () => fetch("/restart").then(r => r.json()).then(m => {
+    setLogPath(m.log); setLines([]); resetMm(false); hist.current = []; rawBuf.current = []; track.current = [];
+    ui({ action: "idle_kept", zero: JSON.stringify(zero) });
+  }).catch(() => {});
+  // automatic test / calibration driver
+  useEffect(() => {
+    if (!auto) return;
+    const id = setInterval(() => {
+      const a = autoRef.current; if (!a) return;
+      const now = performance.now();
+      if (now < a.until) { tick(x => x + 1); return; }
+      if (a.phase === "prep") { recBuf.current = []; autoRef.current = { ...a, phase: "rec", until: now + REC_S * 1000 }; setAuto(autoRef.current); return; }
+      const steps = stepsOf(a), step = steps[a.i], both = a.sides.length > 1;
+      const sums = Object.fromEntries(a.sides.map(k => [k, summarise(recBuf.current, buttonsRef.current, k)]));
+      const next = () => { autoRef.current = a.i + 1 < steps.length ? { ...a, i: a.i + 1, phase: "prep", until: now + PREP_S * 1000 } : null; setAuto(autoRef.current); };
+      if (a.kind === "cal") {
+        const rm = sums[a.sides[0]].rawMean;
+        calRec.current[step.id] = rm;
+        const text = rm ? a.sides.map(k => `${both ? k + " " : ""}raw lever ${rm[SIDES[k].lever].toFixed(0)}, twist ${rm[SIDES[k].twist].toFixed(0)}`).join(" · ") : "no data";
+        setResults(x => [...x, { id: step.id, what: step.what, ok: !!rm, info: true, text }]);
+        ui({ action: "cal_step", step: step.id, sides: a.sides.join(""), n: recBuf.current.length, raw_mean: rm?.map(v => v.toFixed(1)).join(" ") });
+        next();
+        if (!autoRef.current) {
+          let prop = { cal: calRef.current, changed: [], warn: [], note: [] };
+          for (const k of a.sides) {
+            const p = computeCal(calRec.current, SIDES[k], prop.cal, a.grip && twistEnabled(SIDES[k]));
+            const tag = (w) => both ? `${SIDES[k].name.toLowerCase()}: ${w}` : w;
+            prop = { cal: p.cal, changed: [...prop.changed, ...p.changed], warn: [...prop.warn, ...p.warn.map(tag)], note: [...prop.note, ...p.note.map(tag)] };
+          }
+          setCalProp(prop);
+          // clean calibration: save and flash straight away, the dials only show it once the board runs it
+          if (prop.changed.length && !prop.warn.length) saveCal(true, prop);
+          ui({ action: "cal_done", sides: a.sides.join(""), changed: prop.changed.join(","), warnings: prop.warn.join(" / "),
+               axes: JSON.stringify(Object.fromEntries(prop.changed.map(k => [k, prop.cal.axes[k]]))) });
+        }
+        return;
+      }
+      if (step.zero) {
+        const z = { ...zeroRef.current };
+        for (const k of a.sides) { const r = sums[k]; if (!r.rawMean) continue;
+          z[k] = { lever: r.rawMean[SIDES[k].lever], twist: r.rawMean[SIDES[k].twist] }; r.lever = 0; r.twist = 0; }
+        zeroRef.current = z; setZero(z); save("bv.zero2", z); hist.current = [];
+      }
+      const per = a.sides.map(k => { const r = sums[k], st = makeTestSteps(SIDES[k], both)[a.i];
+        const [ok, text] = r.n ? st.check(r) : [false, "no data"]; return { k, ok, text }; });
+      const ok = per.every(p => p.ok), text = both ? per.map(p => `${p.k}: ${p.text}`).join(" · ") : per[0].text;
+      setResults(x => [...x, { id: step.id, what: step.what, ok, info: !!step.info, text }]);
+      ui({ action: "auto_step", step: step.id, sides: a.sides.join(""), ok: ok ? 1 : 0, text, n: recBuf.current.length,
+           detail: JSON.stringify(Object.fromEntries(a.sides.map(k => [k, sumLog(sums[k])]))),
+           raw_mean: sums[a.sides[0]].rawMean?.map(v => v.toFixed(1)).join(" "),
+           btns: Object.keys(sums[a.sides[0]].btns).filter(b => sums[a.sides[0]].btns[b]).join(",") });
+      next();
+      if (!autoRef.current) ui({ action: "auto_done" });
+    }, 50);
+    return () => clearInterval(id);
+  }, [auto != null]);
+  const startAuto = () => { const sides = scopeSides(scope); setResults([]); setResKind("test"); resetMm(false);
+    ui({ action: "auto_start", sides: sides.join(""), steps: makeTestSteps(SIDES[sides[0]], sides.length > 1).length });
+    setAuto({ kind: "test", sides, i: 0, phase: "prep", until: performance.now() + PREP_S * 1000 }); };
+  const startCal = () => { const sides = scopeSides(scope), useGrip = grip && ANY_TWIST_ENABLED; setResults([]); setResKind("cal"); setCalProp(null); setFlashLog([]); calRec.current = {}; resetMm(false);
+    ui({ action: "cal_start", sides: sides.join(""), grip: useGrip ? 1 : 0 });
+    setAuto({ kind: "cal", sides, grip: useGrip, i: 0, phase: "prep", until: performance.now() + PREP_S * 1000 }); };
+  const stopAuto = () => { ui({ action: "auto_abort", kind: auto?.kind, at: auto && stepsOf(auto)[auto.i]?.id }); autoRef.current = null; setAuto(null); };
+  const saveCal = (andFlash, prop = calProp) => fetch("/cal", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(prop.cal) })
+    .then(r => r.json()).then(m => {
+      setCalFile(prop.cal); setCalProp(p => ({ ...p, saved: m, flash: andFlash })); resetMm(false); hist.current = [];
+      if (andFlash) { setFlashLog([]); fetch("/flash"); }
+    }).catch(() => {});
+  const pickScope = (k) => { setScope(k); save("bv.scope", k); ui({ action: "scope", scope: k }); };
+  const pickGrip = () => { setGrip(!grip); save("bv.grip", !grip); };
+
+  // grip motors: one 800 ms buzz (debug build's 'h' command)
+  const buzz = (k) => fetch(`/haptic?l=${k !== "R" ? 255 : 0}&r=${k !== "L" ? 255 : 0}`).catch(() => {});
+
+  // console wiring test
+  const consoleSample = (btn) => {
+    const c = consRef.current, names = buttonsRef.current, prev = prevBtn.current;
+    if (!c || !prev || !names.length) return;
+    const st = makeConsoleSteps(c.sides)[c.i];
+    if (!st || st.manual) return;
+    const k = names.indexOf(st.btn);
+    const downs = names.filter((n, i) => btn[i] === "1" && prev[i] === "0" && n !== st.btn);
+    if (downs.length) {
+      const w = `${st.id}: got ${downs.join(", ")}`;
+      if (!c.wrong.includes(w)) { consRef.current = { ...c, wrong: [...c.wrong, w] }; setCons(consRef.current); ui({ action: "console_wrong", step: st.id, got: downs.join(",") }); }
+    }
+    const hit = st.want != null ? btn[k] === st.want && prev[k] !== st.want : btn[k] === "1" && prev[k] === "0";
+    if (hit) consoleNext(true, "seen");
+  };
+  const consoleNext = (ok, text) => {
+    const c = consRef.current; if (!c) return;
+    const steps = makeConsoleSteps(c.sides), st = steps[c.i];
+    const wrong = c.wrong.filter(w => w.startsWith(st.id + ":"));
+    const res = { id: st.id, what: st.what, ok: ok && !wrong.length, info: false, text: wrong.length ? `${text}; also ${wrong.map(w => w.split(": ")[1]).join(", ")} went down` : text };
+    ui({ action: "console_step", step: st.id, ok: res.ok ? 1 : 0, text: res.text });
+    const results = [...c.results, res];
+    consRef.current = c.i + 1 < steps.length ? { ...c, i: c.i + 1, results } : null;
+    setCons(consRef.current); setResults(results);
+    if (!consRef.current) ui({ action: "console_done", ok: results.filter(r => r.ok).length, of: results.length });
+  };
+  const startConsole = () => { const sides = scopeSides(scope); setResults([]); setResKind("console"); ui({ action: "console_start", sides: sides.join("") });
+    consRef.current = { sides, i: 0, results: [], wrong: [] }; setCons(consRef.current); };
+  const stopConsole = () => { ui({ action: "console_abort", at: cons && makeConsoleSteps(cons.sides)[cons.i]?.id }); consRef.current = null; setCons(null); };
+  // a motor step buzzes its grip as soon as it comes up
+  useEffect(() => { if (!cons) return; const st = makeConsoleSteps(cons.sides)[cons.i]; if (st?.haptic) buzz(st.haptic); }, [cons?.i, cons != null]);
+
+  // LED brightness: sent while the slider moves (at most every 80 ms); the board saves it after 1 s still
+  const sendLed = (v) => { setLedPct(v); clearTimeout(ledTimer.current); ledTimer.current = setTimeout(() => fetch("/led?pct=" + v), 80); };
+
+  const hold = (on) => fetch("/hold?on=" + (on ? 1 : 0)).catch(() => {});
+
+  const st = status.state, pill = st === "connected" ? "ok" : st === "released" ? "off" : "wait";
+  const btnOn = (name) => s && s.btn[buttons.indexOf(name)] === "1";
+  const inScope = scopeSides(scope);
+  const keyBtns = inScope.flatMap(k => [SIDES[k].thumb, SIDES[k].trig]);
+  const warnings = wiringWarnings(track.current);
+  const calOf = (i) => calFile?.axes?.[AX_KEYS[i]]?.measured;
+  const live = (sides) => sides.map(k => `${sides.length > 1 ? k + " " : ""}lever ${fmt(s?.sides[k].lever)}° · twist ${fmt(s?.sides[k].twist)}°`).join("  |  ");
+
+  const leverCard = (k) => { const sx = SIDES[k], m = mm[k];
+    return html`<section class="card" key=${"lever" + k}>
+      <div class="row" style=${{ justifyContent: "space-between" }}><h2><span style=${{ color: SIDE_COL[k] }}>■</span> ${sx.name} lever · ${PINS[sx.lever]} ${calOf(sx.lever) ? "· calibrated" : ""}</h2>
+        <label class="chk"><input type="checkbox" checked=${inv[k].lever} onChange=${() => flip(k, "lever")}/>invert</label></div>
+      ${zero[k].lever == null && !calOf(sx.lever) && html`<p class="muted">Not calibrated: run <b>Calibrate</b>, or levers at idle and <b>Set idle</b>.</p>`}
+      <${Gauge} value=${s?.sides[k].lever} min=${m.lmin} max=${m.lmax} a0=${-25} a1=${55} unit="°"
+        zones=${[[-LEVER.back, -LEVER.dead, "#4f8fd9"], [-LEVER.dead, LEVER.dead, "#6b7380"], [LEVER.dead, LEVER.gate, "#4fb37a"], [LEVER.gate, LEVER.fwd, "#f0864f"]]}
+        lines=${[[LEVER.gate, "#e5484d"], [LEVER.fwd, "#e8ebee"], [-LEVER.back, "#e8ebee"]]}/>
+      <div class="stats">
+        <div class="stat"><span>raw</span><b>${s ? s.raw[sx.lever] : "–"}</b></div>
+        <div class="stat"><span>min / max °</span><b>${fmt(m.lmin)} / ${fmt(m.lmax)}</b></div>
+        <div class="stat"><span>fw deg</span><b>${fmt(s?.deg?.[sx.lever])}</b></div>
+      </div>
+    </section>`; };
+  // twists disabled: no twist cards, so the chart pairs with Firmware output and the raw table with Mark
+  const chartCard = html`
+    <section class="card span2">
+      <div class="row" style=${{ justifyContent: "space-between" }}><h2>Last ${HIST_S} s</h2>
+        <span class="mono" style=${{ fontSize: "12px" }}>${SERIES.map(([key, col, dash]) => html`<span key=${key} style=${{ color: col, marginLeft: "10px" }}>${dash.length ? "┅" : "━"} ${key[0] === "l" ? "lever" : "twist"} ${key[1]}</span>`)}</span></div>
+      <${Chart} hist=${hist.current}/>
+    </section>`;
+  const rawCard = html`
+    <section class="card span2">
+      <h2>Raw (12 bit, 0–4095)</h2>
+      <table><thead><tr><th>axis</th><th>pin</th><th>raw</th><th>σ</th><th></th></tr></thead><tbody>
+        ${AX.map((a, i) => html`<tr key=${a} class=${DISABLED_AXES.has(AX_KEYS[i]) || i >= 4 ? "dim" : ""}><td>${a}</td><td>${PINS[i]}</td><td>${s ? s.raw[i] : "–"}</td>
+          <td>${noise(i)?.toFixed(1) ?? "–"}</td><td>${DISABLED_AXES.has(AX_KEYS[i]) ? "disabled" : calOf(i) ? "calibrated" : "default"}</td></tr>`)}
+      </tbody></table>
+    </section>`;
+  const twistCard = (k) => { const sx = SIDES[k], m = mm[k];
+    const enabled = twistEnabled(sx);
+    if (!enabled) return null;   // disabled grips: no card (raw table below still lists them)
+    return html`<section class=${"card" + (enabled ? "" : " disabled-axis")} key=${"twist" + k}>
+      <div class="row" style=${{ justifyContent: "space-between" }}><h2><span style=${{ color: SIDE_COL[k] }}>■</span> ${sx.name} grip twist · ${PINS[sx.twist]} ${calOf(sx.twist) ? "· calibrated" : ""}</h2>
+        ${enabled ? html`<label class="chk"><input type="checkbox" checked=${inv[k].twist} onChange=${() => flip(k, "twist")}/>invert</label>` : html`<span class="pill off">DISABLED</span>`}</div>
+      <${Gauge} value=${s?.sides[k].twist} min=${m.tmin} max=${m.tmax} a0=${-40} a1=${40} unit="°"
+        zones=${[[-40, -TWIST_MIN, "#f0864f"], [-TWIST_MIN, TWIST_MIN, "#3a3f47"], [TWIST_MIN, 40, "#f0864f"]]}
+        lines=${[[0, "#e8ebee"]]}/>
+      <div class="stats">
+        <div class="stat"><span>raw</span><b>${s ? s.raw[sx.twist] : "–"}</b></div>
+        <div class="stat"><span>min / max °</span><b>${fmt(m.tmin)} / ${fmt(m.tmax)}</b></div>
+        <div class="stat"><span>noise (raw σ)</span><b>${noise(sx.twist)?.toFixed(1) ?? "–"}</b></div>
+      </div>
+    </section>`; };
+
+  return html`
+  <header>
+    <h1>ARC-1 bench</h1>
+    <span class=${"pill " + pill}>${st}${status.port ? " · " + status.port : ""}</span>
+    ${status.detail && html`<span class="muted">${status.detail}</span>`}
+    <span class="mono muted">${hz.toFixed(0)} Hz</span>
+    ${s?.cal && html`<span class="lamp on">CAL MODE</span>`}
+    ${s && html`<span class=${"pill " + (s.fault ? "wait" : "ok")} title="SENSOR FAULT = the PCF8574 (console buttons) doesn't answer on I2C">${s.fault ? "console: no PCF8574" : "console: PCF8574 ok"}</span>`}
+    ${boardCal && html`<span class=${"pill " + (boardCal.file && boardCal.board === boardCal.file ? "ok" : "wait")}
+      title="calibration the board is using (its [CALDUMP])">board cal ${boardCal.board || "none"}${boardCal.file && boardCal.board === boardCal.file ? " = file" : ""}</span>`}
+    <span style=${{ flex: 1 }}></span>
+    <span class="row" title="Which side Calibrate, Auto test and Console test run on"><span class="mono muted">tests on</span>
+      ${Object.keys(SCOPES).map(k => html`<button key=${k} class=${scope === k ? "primary" : ""} disabled=${!!(auto || cons)} onClick=${() => pickScope(k)}>${SCOPES[k]}</button>`)}</span>
+    ${auto ? html`<button onClick=${stopAuto}>Stop</button>` : html`
+      <button class="primary" onClick=${startCal} title="Guided calibration: writes firmware/calibration.json">Calibrate</button>
+      <label class="chk"><input type="checkbox" checked=${grip} disabled=${!ANY_TWIST_ENABLED} onChange=${pickGrip}/>${ANY_TWIST_ENABLED ? "grips on" : "grips disabled"}</label>
+      <button class="primary" onClick=${startAuto} title=${`${makeTestSteps(SIDES.R, false).length} steps: ${PREP_S} s to get in position, then ${REC_S} s recorded`}>Auto test</button>
+      ${cons ? html`<button onClick=${stopConsole}>Stop console</button>` : html`<button class="primary" onClick=${startConsole} title="Press each button in turn; checks the PCF8574 wiring, ARM, the grip buttons, the LED and the motors">Console test</button>`}`}
+    <button onClick=${setIdle} title="Levers at idle, grips let go: takes the current pots as 0° (both sides)">Set idle (0°)</button>
+    <button onClick=${() => resetMm()}>Reset min/max</button>
+    <button onClick=${newSession} title="New log file; clears min/max, the chart and the messages (keeps the idle zero)">New session</button>
+    ${st === "released" ? html`<button onClick=${() => hold(false)}>Connect</button>` : html`<button onClick=${() => hold(true)} title="Frees the COM port, to flash">Release port</button>`}
+  </header>
+  ${auto && (() => { const steps = stepsOf(auto), stp = steps[auto.i], left = Math.max(0, (auto.until - performance.now()) / 1000);
+    return html`<div class="auto">
+      <div class="step">${auto.kind === "cal" ? "calibration" : "test"} · ${auto.sides.length > 1 ? "both sides" : SIDES[auto.sides[0]].name.toLowerCase()} · step ${auto.i + 1} / ${steps.length} · ${auto.phase === "prep" ? "get in position" : "recording, hold it"}</div>
+      <div class="what">${stp.what}</div><div class="how">${stp.how}</div>
+      <div class=${"count" + (auto.phase === "rec" ? " rec" : "")}>${auto.phase === "prep" ? Math.ceil(left) : "● " + left.toFixed(1)}</div>
+      <div class="live">${live(auto.sides)}${stp.btn ? " · " + auto.sides.map(k => { const b = makeTestSteps(SIDES[k], true)[auto.i].btn; return `${BTN_LABEL[b]} ${btnOn(b) ? "pressed" : "not pressed"}`; }).join(", ") : ""}</div>
+    </div>`; })()}
+  ${cons && (() => { const steps = makeConsoleSteps(cons.sides), stp = steps[cons.i];
+    return html`<div class="auto">
+      <div class="step">console test · step ${cons.i + 1} / ${steps.length} · ${stp.haptic ? "feel the grip" : stp.manual ? "look at the LED" : "waiting for the button"}</div>
+      <div class="what">${stp.what}</div><div class="how">${stp.how}</div>
+      ${stp.manual ? html`<div class="row" style=${{ justifyContent: "center", marginTop: "14px" }}>
+          ${stp.haptic && html`<button onClick=${() => buzz(stp.haptic)}>Buzz again</button>`}
+          <button class="primary" onClick=${() => consoleNext(true, stp.haptic ? "buzzes" : "LED on")}>${stp.haptic ? "Yes, it buzzes" : "Yes, it lights"}</button>
+          <button onClick=${() => consoleNext(false, stp.haptic ? "no buzz" : "LED stays off")}>No</button></div>`
+        : html`<div class="live" style=${{ marginTop: "10px" }}>${cons.wrong.filter(w => w.startsWith(stp.id + ":")).map(w => html`<div key=${w} style=${{ color: "var(--gate)" }}>! ${w}</div>`)}</div>
+          <div class="row" style=${{ justifyContent: "center", marginTop: "12px" }}><button onClick=${() => consoleNext(false, "skipped: never seen")}>Not seen, skip</button></div>`}
+    </div>`; })()}
+  <main>
+    ${warnings.length > 0 && html`<section class="card" style=${{ gridColumn: "1 / -1", borderColor: "var(--gate)" }}>
+      <h2 style=${{ color: "var(--gate)" }}>Wiring</h2>
+      ${warnings.map((w, i) => html`<p key=${i} class="mono" style=${{ margin: "4px 0" }}>! ${w}</p>`)}
+      <p class="muted" style=${{ margin: "6px 0 0", fontSize: "12.5px" }}>From the last ${TRACK_N / 20} s of raw readings. Move one pot at a time, the rest still, to see which input it really drives.</p>
+    </section>`}
+    ${calProp && (() => {
+      const id = calProp.saved?.file_id, err = flashLog.find(f => f.state === "error"), live = id && boardCal?.board === id;
+      const [col, title, sub] = live ? ["var(--thrust)", "New calibration active", "The board runs it: the dials and the firmware output are right, you can test."]
+        : err ? ["var(--gate)", "Flash failed", `${err.stage} failed: the board still runs the OLD calibration. Try Save + flash again.`]
+        : calProp.flash ? ["var(--accent)", "Flashing the new calibration…", "Wait before testing: until the board restarts with it, the dials show the old calibration."]
+        : calProp.changed.length ? ["var(--gate)", "Not flashed yet", calProp.warn.length ? "Look at the warnings below, then Save + flash, or Calibrate again. Until then the dials show the OLD calibration."
+            : "Save + flash to use it. Until then the dials show the OLD calibration."]
+        : ["var(--gate)", "Nothing to save", "No lever passed the checks below: Calibrate again."];
+      return html`<div class="card" style=${{ gridColumn: "1 / -1", borderColor: col, borderWidth: "2px" }}>
+        <h2 style=${{ color: col, fontSize: "18px", margin: 0 }}>${title}</h2><p style=${{ margin: "4px 0 0" }}>${sub}</p></div>`; })()}
+    ${calProp && html`<section class="card" style=${{ gridColumn: "1 / -1" }}>
+      <div class="row" style=${{ justifyContent: "space-between" }}><h2>Calibration</h2>
+        <span class="row">
+          ${calProp.saved && !flashLog.some(f => f.state === "error") ? html`<span class="mono muted">saved, file id ${calProp.saved.file_id}</span>` : html`
+          <button onClick=${() => setCalProp(null)}>Discard</button>
+          <button onClick=${() => saveCal(false)}>Save file</button>
+          <button class="primary" onClick=${() => saveCal(true)}>Save + flash</button>`}
+        </span></div>
+      ${calProp.warn.map((w, i) => html`<p key=${i} class="mono" style=${{ color: "var(--gate)", margin: "4px 0" }}>! ${w}</p>`)}
+      ${calProp.note.map((w, i) => html`<p key=${"n" + i} class="mono muted" style=${{ margin: "4px 0" }}>· ${w}</p>`)}
+      <table class="res"><thead><tr><th>axis</th><th></th><th>lo</th><th>mid</th><th>hi</th><th>gate</th></tr></thead><tbody>
+        ${calProp.changed.map(k => [["file", calFile?.axes?.[k]], ["new", calProp.cal.axes[k]]].map(([w, a]) => html`<tr key=${k + w}>
+          <td>${k}</td><td class=${w === "new" ? "ok" : "muted"}>${w}</td><td>${a?.lo}</td><td>${a?.mid}</td><td>${a?.hi}</td><td>${a?.gate || "–"}</td></tr>`))}
+      </tbody></table>
+      ${calProp.changed.filter(k => k.startsWith("lever")).map(k => { const a = calProp.cal.axes[k];
+        return html`<p key=${k} class="mono muted" style=${{ margin: "6px 0 0" }}>${k} travel: brake ${((a.gate > a.mid ? a.mid - a.lo : a.hi - a.mid) / COUNTS).toFixed(1)}°,
+          gate ${(Math.abs(a.gate - a.mid) / COUNTS).toFixed(1)}°, front ${((a.gate > a.mid ? a.hi - a.mid : a.mid - a.lo) / COUNTS).toFixed(1)}° (real degrees, POT_DEG ${POT_DEG})</p>`; })}
+      ${flashLog.map(f => html`<p key=${f.stage} class="mono" style=${{ margin: "4px 0", color: f.state === "error" ? "var(--gate)" : f.state === "ok" ? "var(--thrust)" : "var(--muted)" }}>
+        ${f.stage}: ${f.state}${f.out && f.state === "error" ? " · " + f.out.join(" / ") : ""}</p>`)}
+    </section>`}
+    ${results.length > 0 && html`<section class="card" style=${{ gridColumn: "1 / -1" }}>
+      <div class="row" style=${{ justifyContent: "space-between" }}><h2>${{ console: "Console test", cal: "Calibration steps", test: "Auto test" }[resKind]} ${auto || cons ? "(running)" : ""}</h2>
+        <span class="mono muted">${results.filter(r => r.ok && !r.info).length} / ${results.filter(r => !r.info).length} ok</span></div>
+      <table class="res"><tbody>${results.map(r => html`<tr key=${r.id}><td>${r.what}</td>
+        <td class=${r.info ? "info" : r.ok ? "ok" : "bad"}>${r.info ? "info" : r.ok ? "ok" : "check"}</td><td>${r.text}</td></tr>`)}</tbody></table>
+    </section>`}
+    ${leverCard("L")}${leverCard("R")}
+    <aside class="card side">
+      <h2>Buttons</h2>
+      <div class="btns">${buttons.map((b) => html`<div key=${b} class=${"btn" + (btnOn(b) ? " on" : "") + (keyBtns.includes(b) ? " key" : "")}>${BTN_LABEL[b] || b}</div>`)}</div>
+      <h2 style=${{ marginTop: "14px" }}>Grip motors</h2>
+      <div class="row"><button onClick=${() => buzz("L")}>Buzz left · 9</button><button onClick=${() => buzz("R")}>Buzz right · 10</button><button onClick=${() => buzz("B")}>Both</button></div>
+      <p class="muted" style=${{ fontSize: "12px", margin: "4px 0 0" }}>0.8 s at HAPTIC_MAX. Needs the debug build from 2026-10-29 or later.</p>
+      <h2 style=${{ marginTop: "14px" }}>LED brightness</h2>
+      <div class="row"><input type="range" min="0" max="100" value=${ledPct ?? 40} disabled=${ledPct == null}
+        onInput=${e => sendLed(+e.target.value)} style=${{ flex: 1, accentColor: "var(--accent)" }}/>
+        <span class="mono" style=${{ width: "44px", textAlign: "right" }}>${ledPct == null ? "–" : ledPct + " %"}</span></div>
+      <p class="muted" style=${{ fontSize: "12px", margin: "4px 0 0" }}>Saved on the board (EEPROM): the XInput build keeps it. Flip ARM up to see it.</p>
+    </aside>
+    ${twistCard("L")}${twistCard("R")}
+    ${!ANY_TWIST_ENABLED && chartCard}
+    <aside class="card side">
+      <h2>Firmware output</h2>
+      <${Bar} label="thrust" v=${s?.thrust} color="#4fb37a"/>
+      <${Bar} label="brake" v=${s?.brake} color="#4f8fd9"/>
+      <${Bar} label="yaw" v=${s?.yaw} signed color="#c39a3c"/>
+      <${Bar} label="pitch" v=${s?.pitch} signed color="#f0864f"/>
+      <div class="row" style=${{ marginTop: "8px" }}><span class=${"lamp" + (s?.ab ? " on" : "")}>AFTERBURNER</span>
+        <span class="mono muted">fw deg L ${fmt(s?.deg?.[0])} · R ${fmt(s?.deg?.[1])}</span></div>
+      <p class="muted" style=${{ fontSize: "12px", margin: "6px 0 0" }}>Straight from the board: right once it runs the calibration file (board cal = file). Left lever ahead of the right one: yaw goes positive (turns right).</p>
+    </aside>
+    ${ANY_TWIST_ENABLED && chartCard}
+    ${!ANY_TWIST_ENABLED && rawCard}
+    <aside class="card side">
+      <h2>Mark (logged)</h2>
+      <div class="row"><input type="text" placeholder="what you are doing" value=${label} onInput=${e => setLabel(e.target.value)}
+        onKeyDown=${e => e.key === "Enter" && mark()}/><button class="primary" onClick=${() => mark()}>Mark</button></div>
+      <div class="quick">${["idle", "full thrust", "gate wall", "past gate", "front stop", "full brake", "twist fwd", "twist back", "let go", "left only", "right only"].map(q =>
+        html`<button key=${q} onClick=${() => mark(q)}>${q}</button>`)}</div>
+      <p class="mono muted" style=${{ fontSize: "11px", wordBreak: "break-all" }}>${logPath}</p>
+    </aside>
+    ${ANY_TWIST_ENABLED && rawCard}
+    <aside class="card side" style=${ANY_TWIST_ENABLED ? null : { gridColumn: "1 / -1" }}>
+      <h2>Serial messages</h2>
+      <div class="log">${lines.length ? lines.slice(-60).map((l, i) => html`<div key=${i} class=${l.mark ? "mark" : ""}>${l.text}</div>`) : html`<span>none yet</span>`}</div>
+    </aside>
+  </main>`;
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(html`<${App}/>`);
+</script>
+</body>
+</html>

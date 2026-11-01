@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
+<title>ARC-1 Parts Dictionary</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: workshop parts catalogue — "how it stacks" strips on top, then a filterable grid of part cards with a light-box photo well */
+:root {
+  --paper: #eef0f2; --card: #ffffff; --ink: #1d2126; --muted: #5d6670; --line: #d5d9de;
+  --well: #f8f8f8; --accent: #d9622b; --accent-soft: #fbe7dc;
+  --ok: #2f7d4f; --ok-bg: #e2f2e8; --run: #a86a00; --run-bg: #fbefd5; --todo: #56606b; --todo-bg: #e7eaee; --wait: #8a3fb0; --wait-bg: #f1e5f7;
+  --f-display: "Barlow Condensed", "Arial Narrow", sans-serif;
+  --f-body: "Barlow", "Segoe UI", system-ui, sans-serif;
+  --f-mono: "JetBrains Mono", Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --paper: #15181c; --card: #1e2227; --ink: #e8ebee; --muted: #9aa3ad; --line: #30363d;
+  --accent: #f0864f; --accent-soft: #3a2519;
+  --ok: #6fcf97; --ok-bg: #1c3326; --run: #f2c14e; --run-bg: #3a2f14; --todo: #aab3bd; --todo-bg: #2a2f35; --wait: #d29bf0; --wait-bg: #33223d;
+  color-scheme: dark } }
+:root[data-theme="dark"] {
+  --paper: #15181c; --card: #1e2227; --ink: #e8ebee; --muted: #9aa3ad; --line: #30363d;
+  --accent: #f0864f; --accent-soft: #3a2519;
+  --ok: #6fcf97; --ok-bg: #1c3326; --run: #f2c14e; --run-bg: #3a2f14; --todo: #aab3bd; --todo-bg: #2a2f35; --wait: #d29bf0; --wait-bg: #33223d;
+  color-scheme: dark }
+
+body { background: var(--paper); color: var(--ink); font: 400 15px/1.5 var(--f-body); }
+.wrap { max-width: 1180px; margin: 0 auto; padding-block: 28px 64px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+h1, h2, h3 { font-family: var(--f-display); font-weight: 700; letter-spacing: .01em; text-wrap: balance; margin: 0; line-height: 1.05; }
+h1 { font-size: clamp(34px, 6vw, 54px); text-transform: uppercase; }
+h2 { font-size: 28px; text-transform: uppercase; }
+.lede { color: var(--muted); max-width: 64ch; margin: 10px 0 0; }
+.eyebrow { font: 600 12px var(--f-mono); letter-spacing: .12em; text-transform: uppercase; color: var(--accent); }
+header { display: grid; gap: 6px; margin-bottom: 26px; }
+.legend { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+
+.chip { display: inline-flex; align-items: center; gap: 6px; font: 600 11px var(--f-mono); letter-spacing: .04em; text-transform: uppercase;
+  padding: 3px 8px; border-radius: 999px; white-space: nowrap; }
+.chip::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.s-ok { color: var(--ok); background: var(--ok-bg); } .s-run { color: var(--run); background: var(--run-bg); }
+.s-todo { color: var(--todo); background: var(--todo-bg); } .s-wait { color: var(--wait); background: var(--wait-bg); }
+
+/* stacks */
+section { margin-top: 38px; }
+.sec-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; border-bottom: 2px solid var(--ink); padding-bottom: 6px; margin-bottom: 16px; }
+.sec-head p { margin: 0; color: var(--muted); font-size: 14px; }
+.stacks { display: grid; gap: 14px; }
+.stack { background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 14px 16px; min-width: 0; }
+.stack h3 { font-size: 20px; text-transform: uppercase; display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+.stack h3 small { font: 500 13px var(--f-body); text-transform: none; color: var(--muted); }
+.flow { display: flex; align-items: stretch; gap: 0; overflow-x: auto; padding: 12px 2px 4px; }
+.flow .end { font: 600 11px var(--f-mono); color: var(--muted); text-transform: uppercase; writing-mode: vertical-rl; transform: rotate(180deg); padding: 0 6px; text-align: center; letter-spacing: .1em; }
+.step { flex: 0 0 auto; width: 104px; display: grid; grid-template-rows: auto 1fr; gap: 6px; text-decoration: none; color: inherit; border-radius: 5px; padding: 4px; }
+.step img { width: 96px; height: 72px; object-fit: contain; background: var(--well); border-radius: 4px; border: 1px solid var(--line); }
+.step span { font-size: 12.5px; line-height: 1.25; font-weight: 500; }
+.step:hover, .step:focus-visible { background: var(--accent-soft); outline: none; }
+.arrow { flex: 0 0 auto; align-self: center; color: var(--accent); font: 700 18px var(--f-mono); padding: 0 2px; margin-top: -24px; }
+.note { margin: 8px 0 0; font-size: 13.5px; color: var(--muted); }
+.note b { color: var(--ink); font-weight: 600; }
+
+/* filter */
+.tools { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--paper); padding-block: 10px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--paper); }
+#q { flex: 1 1 220px; min-width: 0; font: 500 15px var(--f-body); padding: 9px 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--card); color: var(--ink); }
+#q:focus-visible, .fbtn:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.fbtn { font: 600 12px var(--f-mono); text-transform: uppercase; letter-spacing: .05em; padding: 8px 11px; border-radius: 6px; border: 1px solid var(--line); background: var(--card); color: var(--ink); cursor: pointer; }
+.fbtn[aria-pressed="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+
+/* cards */
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
+.group-title { grid-column: 1 / -1; font: 700 22px var(--f-display); text-transform: uppercase; margin-top: 18px; display: flex; gap: 10px; align-items: baseline; }
+.group-title:first-child { margin-top: 4px; }
+.group-title small { font: 500 13px var(--f-body); text-transform: none; color: var(--muted); }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 6px; overflow: hidden; display: grid; grid-template-rows: auto 1fr; min-width: 0; scroll-margin-top: 80px; }
+.card:target, .card.flash { box-shadow: 0 0 0 3px var(--accent); }
+.well { position: relative; background: var(--well); aspect-ratio: 4 / 3; max-width: 100%; }
+.well img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.well .qty { position: absolute; top: 8px; left: 8px; font: 600 12px var(--f-mono); background: #1d2126; color: #fff; padding: 2px 7px; border-radius: 4px; }
+.well .size { position: absolute; bottom: 8px; right: 8px; font: 500 11px var(--f-mono); color: #5d6670; }
+.body { padding: 12px 14px 14px; display: grid; gap: 7px; align-content: start; }
+.body h4 { margin: 0; font: 700 21px/1.1 var(--f-display); text-transform: uppercase; letter-spacing: .01em; }
+.aka { font-size: 12.5px; color: var(--muted); margin-top: -3px; }
+.aka i { font-style: normal; color: var(--ink); }
+.does { margin: 0; font-size: 14px; }
+.where { margin: 0; font-size: 13px; color: var(--muted); }
+.where b { color: var(--ink); font-weight: 600; }
+.meta { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
+.plate { font: 600 11px var(--f-mono); color: var(--muted); border: 1px solid var(--line); padding: 2px 7px; border-radius: 999px; }
+.guide { font: 500 13px var(--f-body); color: var(--muted); display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: baseline; border-top: 1px dashed var(--line); padding-top: 8px; margin-top: 2px; }
+.guide a, .stack .go { color: var(--accent); text-decoration: none; font-weight: 600; }
+.guide a:hover, .stack .go:hover, .guide a:focus-visible, .stack .go:focus-visible { text-decoration: underline; }
+.stack h3 .go { margin-left: auto; font: 600 12px var(--f-mono); text-transform: uppercase; letter-spacing: .05em; }
+.topnav { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 18px; }
+.topnav a { font: 600 12px var(--f-mono); text-transform: uppercase; letter-spacing: .06em; padding: 7px 12px; border-radius: 6px; border: 1px solid var(--line); color: var(--ink); text-decoration: none; background: var(--card); }
+.topnav a[aria-current="page"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.menu { position: relative; }
+.menu summary { list-style: none; cursor: pointer; }
+.menu summary::-webkit-details-marker { display: none; }
+.menu summary::after { content: " ▾"; }
+.menu[open] summary { background: var(--accent-soft); border-color: var(--accent); }
+.menu .panel { position: absolute; right: 0; top: calc(100% + 6px); z-index: 20; width: min(340px, calc(100vw - 32px)); max-height: 70vh; overflow-y: auto; background: var(--card); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 10px 30px rgba(0,0,0,.18); padding: 8px; }
+.menu .ph { font: 700 15px var(--f-display); text-transform: uppercase; color: var(--muted); padding: 8px 8px 2px; }
+.menu .panel a { display: flex; gap: 8px; padding: 6px 8px; border-radius: 5px; color: var(--ink); text-decoration: none; font-size: 14px; }
+.menu .panel a span { font: 600 11px var(--f-mono); color: var(--accent); min-width: 22px; padding-top: 2px; }
+.menu .panel a:hover, .menu .panel a:focus-visible { background: var(--accent-soft); outline: none; }
+.empty { grid-column: 1 / -1; color: var(--muted); padding: 30px 0; text-align: center; }
+footer { margin-top: 40px; color: var(--muted); font-size: 13px; }
+@media (prefers-reduced-motion: no-preference) { .card { transition: box-shadow .3s; } }
+</style>
+
+</head>
+<body>
+<div class="wrap">
+  <nav class="topnav" aria-label="ARC-1 docs">
+    <a href="index.html" aria-current="page">Parts dictionary</a>
+    <a href="../guide/index.html">Build guide</a>
+    <a href="../grip/index.html">Grip v0.7 in 3D</a>
+  </nav>
+  <header>
+    <span class="eyebrow">ARC-1 v0.6 · light build · right side shown</span>
+    <h1>Parts Dictionary</h1>
+    <p class="lede">Every printed part and every piece of hardware in the prototype, with the name we use for it in the chat and the guide. The left side uses mirror copies of the same parts. The pictures come from the current CAD files, but each one is scaled to fill its box, so check the size in the corner.</p>
+    <div class="legend">
+      <span class="chip s-ok">Printed / in hand</span>
+      <span class="chip s-run">Printing now</span>
+      <span class="chip s-todo">To print</span>
+      <span class="chip s-wait">Not arrived</span>
+    </div>
+  </header>
+
+  <section>
+    <div class="sec-head"><h2>How it stacks</h2><p>Click any piece to jump to its card.</p></div>
+    <div class="stacks" id="stacks"></div>
+  </section>
+
+  <section>
+    <div class="sec-head"><h2>Every part</h2><p id="count"></p></div>
+    <div class="tools">
+      <input id="q" type="search" placeholder="Search a name, e.g. seat, 623, peg…" aria-label="Search parts">
+      <div id="filters" style="display:flex;gap:6px;flex-wrap:wrap"></div>
+      <details class="menu" id="gmenu"><summary class="fbtn">Build guide</summary><div class="panel" id="gpanel"></div></details>
+    </div>
+    <div class="grid" id="grid"></div>
+  </section>
+
+  <footer>Status as of 2026-10-20: plates 1, 2, 4, 11 and 12 printed, plate 7 printing, all hardware here except the Tevema springs. The full list with quantities is in docs/PROTOTYPE.md.</footer>
+</div>
+
+<script>
+const ST = { ok: ["s-ok", "Printed"], run: ["s-run", "Printing now"], todo: ["s-todo", "To print"], have: ["s-ok", "In hand"], wait: ["s-wait", "Not arrived"] };
+const GROUPS = [
+  ["pivot", "Pod and lever", "the box and the parts that turn with the lever"],
+  ["spring", "Return springs, click and gate", "what pushes the lever back to idle"],
+  ["grip", "Grip", "on top of the lever arm"],
+  ["console", "Console", "the centre box"],
+  ["bolts", "Bearings and screws", ""],
+  ["elec", "Electronics", ""],
+];
+// [id, group, name, aka, img, qty, size, does, where, [[plate, status], ...]]
+const P = [
+  ["pod", "pivot", "Pod", "side pod, pod body", "pod_right", "×2", "L/R", "The box that holds one lever mechanism. It has the two spring tubes, the click sleeve and two 608 bearing pockets. v0.7: its front, back and console-side walls stop halfway up (the lid carries the rest), so the pivot is open from the side while you build it.", "Bolts to one side of the console with 3 × M4 × 12. The <b>outer wall</b> faces you and stays full height; the <b>bulkhead</b> is the inner wall with the second bearing.", [["Plate 2 · right v0.7", "todo"], ["Plate 5 · left", "todo"]]],
+  ["bulk", "pivot", "Bulkhead", "inner wall", "bulkhead_x2", "×2", "60 × 84 × 10", "The inner wall that holds the second 608 bearing. Its own part since v0.7, printed flat so the bearing pocket is round.", "Slides down two rails in the pod onto the floor, bearing towards the pot; 2 × M3 × 10 up through the floor into nuts in its foot. Tighten them once the bolt is through.", [["Plate 2 / 5", "todo"]]],
+  ["gate", "pivot", "Gate insert", "afterburner gate housing", "gate_insert_right", "×2", "L/R", "A block that holds the afterburner gate plunger. Separate from the pod since v0.7, so a bad print costs 40 minutes, not the pod.", "Screwed to the outer wall below the pivot: 2 pegs, 2 × M3 × 16. Load it on the bench first.", [["Plate 2 · right", "todo"], ["Plate 5 · left", "todo"]]],
+  ["lid", "pivot", "Pod lid", "", "pod_lid_right", "×2", "L/R", "Closes the top of the pod. v0.7: it also carries the upper half of the pod walls, and two ribs that hold the tops of the pot wall and the bulkhead.", "Screwed on last, after wiring (4 × M3 × 12). Its walls sit over the body's lip.", [["Plate 3", "todo"]]],
+  ["arm", "pivot", "Lever arm", "arm", "arm_right", "×2", "L/R", "The lever you push. It swings from 15° back (brake) to 50° forward (thrust). The wires run inside it.", "Outside the pod. The M8 bolt head sits in the <b>hex pocket</b> on its outer face; the grip head goes on the <b>peg</b> at the top.", [["Plate 1 · right v0.7", "todo"], ["Plate 6 · left", "todo"]]],
+  ["crank", "pivot", "Crank plate", "crank", "crank_right", "×2", "L/R", "Turns with the arm, inside the pod. Its 623 <b>roller</b>, 20 mm below the pivot, pushes the thrust or brake plunger.", "In the bay between the outer wall and the bulkhead, roller down. v0.7: clamped by the nyloc between the spacer and the ring. The two drive pins only slide through it.", [["Plate 1 · right v0.7", "todo"], ["Plate 6 · left", "todo"]]],
+  ["spacer", "pivot", "Bearing spacer", "spacer", "spacer_x2", "×2", "", "Holds the crank plate at its place on the bolt. v0.7: 21.5 mm (was 31, running through the plate).", "On the bolt, between the crank plate and the bulkhead 608.", [["Plate 1 · v0.7", "todo"]]],
+  ["ring", "pivot", "Crank ring", "ring", "crank_ring_x2", "×2", "", "A short spacer: the crank plate is clamped against it, so its top can't rock.", "In the outer wall's round hole, between the outer 608 and the crank plate. Greased on before the plate goes in.", [["Plate 1", "todo"]]],
+  ["coupler", "pivot", "Coupler", "coupler disc", "coupler_right", "×2", "L/R", "Turns the lever pot. Its rim has the <b>notch</b> the idle click drops into. v0.7: it tightens nothing, so you turn it until the click drops in at idle, then lock it.", "Inner end of the bolt, inside the pod, against the nyloc. Two M3 × 3 grubs (front and back of the rim) lock it to the thread.", [["Plate 1 · right v0.7", "todo"], ["Plate 6 · left", "todo"]]],
+
+  ["pl_thrust", "spring", "Thrust plunger", "piston", "plunger_thrust_x2", "×2", "", "Slides in the thrust tube. The roller pushes it when you push the lever <b>forward</b>; the soft spring pushes it back. Greased. v0.7 (2026-10-31): one Ø10.4 cylinder with a fillet into the head, printed solid; the Ø6 neck snapped at its root (<a href=\"../plunger/index.html\">before / after</a>).", "Thrust tube, on the <b>pilot side</b> (back). An M3 × 10 <b>peg</b> through the tube's slot holds it.", [["Plate 30 · v0.7", "todo"]]],
+  ["pl_brake", "spring", "Brake plunger", "piston", "plunger_brake_x2", "×2", "", "Same job for the <b>brake</b>: the roller pushes it when you pull the lever back. The stiff spring pushes it back.", "Brake tube, at the <b>front</b> of the pod. Held by its own M3 × 10 peg.", [["Plate 12", "ok"]]],
+  ["seat", "spring", "Spring seat", "seat", "spring_seat_x8", "×8", "4 per pod", "A small disc at the outer end of a spring. The preload screw pushes on it, so turning the screw sets how stiff the spring feels.", "One each at the end of the thrust tube, the brake tube, the click sleeve and the gate insert.", [["Plate 12", "ok"]]],
+  ["clickpl", "spring", "Click plunger", "click / gate plunger", "click_legs_x4", "×4", "12 × 16 × 22.5", "Holds a 623 roller between its two cheeks, with two guide legs behind so it can't tip in its bore (v0.7, 2026-10-23: the legless one stuck and snapped). The same part does two jobs: the <b>idle click</b> and the <b>afterburner gate</b>.", "Click: in the click sleeve under the coupler, roller up, legs either side of the seat. Gate: in the gate insert, legs towards the preload screw. 2 per pod.", [["Plate 19", "ok"]]],
+  ["sp_thrust", "spring", "Thrust spring", "soft spring · Tevema D11975", "hw_sp_thrust", "×2", "9 OD × 36", "Soft return spring for thrust (2.09 N/mm).", "In the thrust tube, between the plunger and the seat.", [["Springs", "wait"]]],
+  ["sp_brake", "spring", "Brake spring", "stiff spring · D12347Q", "hw_sp_brake", "×2", "10 OD × 34.4", "Stiff return spring for the brake (6.48 N/mm), so braking feels heavier.", "In the brake tube, between the plunger and the seat.", [["Springs", "wait"]]],
+  ["sp_click", "spring", "Click spring", "D11742", "hw_sp_click", "×2", "8.3 OD × 13", "Pushes the click plunger's roller up into the coupler notch. That is the idle click you feel.", "Click sleeve, under the click plunger.", [["Springs", "wait"]]],
+  ["sp_gate", "spring", "Gate spring", "D12098E", "hw_sp_gate", "×2", "7.5 OD × 16", "Very stiff (10.35 N/mm). It makes the hard wall at 40° before afterburner.", "Gate insert.", [["Springs", "have"]]],
+
+  ["head", "grip", "Grip head", "head · v0.7", "grip_head_right", "×2", "L/R", "Your hand wraps it: palm on the round top, index on the <b>trigger</b> in the front flat. Carries the hollow axle the TPU grip twists on, with a slot under its tip for the twist pot's board.", "Slides 24 mm down over the arm onto the peg, held by 2 × M3 × 12 through the neck into the arm's edges (no more cross bolt). The v0.6 right head (thumb on top) is replaced.", [["Plate 4 · right v0.7", "todo"], ["Plate 10 · left v0.7", "todo"]]],
+  ["cover", "grip", "Inboard cap", "head cover · v0.7", "grip_head_cover_right", "×2", "", "The whole inboard end of the head, so it is handed: a right and a left (grip_head_cover_left). Holds the <b>thumb button</b>, where your thumb lands. Off, it leaves a Ø38 opening to reach the trigger's nut.", "On the head's inboard face, 4 × M3 × 10 at the rim. Plate 7's round covers are replaced.", [["Plate 14", "todo"]]],
+  ["retainer", "grip", "Pot retainer", "grip retainer", "grip_retainer_x2", "×2", "", "Holds the twist pot in the axle tip, and keeps the TPU grip on the axle.", "At the tip of the grip axle, 2 × M3. Twist pot shaft points out. v0.7: screw holes moved out with the thicker axle.", [["Plate 14", "todo"]]],
+  ["sleeve", "grip", "Motor sleeve", "haptic sleeve", "motor_sleeve_x2", "×2", "", "Holds a coin vibration motor. Haptics are not in the prototype, but the sleeve is printed now so nothing needs reprinting later.", "Slides down the grip axle.", [["Plate 7", "run"]]],
+  ["tpu", "grip", "Twist grip", "TPU grip", "grip_right", "×2", "L/R", "The soft grip you twist for pitch and yaw. A tab on it sits between the two twist springs.", "Over the grip head's axle (Ø26.5 in v0.7); an M3 grub clamps it to the pot shaft.", [["Plate 9 · TPU", "todo"]]],
+  ["sp_twist", "grip", "Twist spring", "centring spring · D21050", "hw_sp_twist", "×4", "5.4 OD × 10.9", "Brings the grip back to centre after a twist.", "Two per grip, one in each end of the arc groove on the head face.", [["Springs", "wait"]]],
+
+  ["console", "console", "Console", "console body", "console", "×1", "", "The centre box. The Arduino, the PCF8574 module and the wiring live inside.", "Between the two pods. The pod harnesses come in through a Ø20 hole on each side.", [["Plate 7", "run"]]],
+  ["panel", "console", "Button panel", "console panel", "console_panel", "×1", "", "Top of the console for the light build: D-pad, START, VIEW, CIRCLE, the LED and the ARM toggle.", "Screws on top of the console. Replaced by the plain lid when the shell comes.", [["Plate 8", "todo"]]],
+  ["guard", "console", "ARM guard", "toggle guard", "shell_arm_guard", "×1", "", "Red fins on either side of the ARM toggle, so you don't flip it by accident.", "Under the toggle's nut, on the button panel.", [["Plate 8", "todo"]]],
+
+  ["b608", "bolts", "608 bearing", "608ZZ, big bearing", "hw_b608", "×4", "22 × 8 × 7", "The pivot bearings the M8 bolt turns in.", "Two per pod: one pressed into the <b>outer wall</b> from outside, one into the <b>bulkhead</b> from inside.", [["Hardware", "have"]]],
+  ["b623", "bolts", "623 bearing", "623ZZ, roller, small bearing", "hw_b623", "×6", "10 × 3 × 4", "Used as rollers, so plastic rolls on plastic instead of rubbing.", "Crank roller, click roller and gate roller: 3 per pod.", [["Hardware", "have"]]],
+  ["m8", "bolts", "M8 × 80 bolt", "pivot bolt, pivot axle", "hw_m8bolt", "×2", "M8 × 80", "The axle the whole lever turns on.", "Head in the arm's hex pocket, through both 608s, washer + nyloc against the bulkhead bearing.", [["Hardware", "have"]]],
+  ["nyloc", "bolts", "M8 nyloc + washer", "", "hw_m8nyloc", "×2 + 4", "M8", "The nyloc holds the stack together; the washers stop the arm rubbing on the outer bearing and the nut on the inner one.", "Washer + nyloc on the bolt's end against the bulkhead bearing (13 mm spanner); a washer between the arm and the outer 608.", [["Hardware", "have"]]],
+  ["m4x35", "bolts", "M4 × 35", "drive pins", "hw_m4x35", "×4", "M4 × 35", "<b>Drive pins</b> (8.8 steel, 2 per pod): they link the arm to the crank, and hit the ends of the arc slots, so they are the lever's hard stops. (The grip's cross bolt is gone in v0.7.)", "Through the arm, the arc slots, into the crank.", [["Hardware", "have"]]],
+  ["m5", "bolts", "M5 preload screws", "preload screw", "hw_m5", "×4 + nuts", "M5 × 25 · M5 × 35", "Turned in from outside, they press on the spring seats. More turns = stiffer spring.", "End of each tube, through an M5 nut dropped in the slot. M5 × 25 at the back (thrust), M5 × 35 at the front (brake).", [["Hardware", "have"]]],
+  ["m4x12", "bolts", "M4 × 12 + nut", "click screw, gate screw", "hw_m4x12", "×10", "M4 × 12", "Joins the pods to the console, and sets the preload of the click and the gate.", "6 for the pod joints; per pod one under the click sleeve and one at the outer end of the gate insert.", [["Hardware", "have"]]],
+  ["m3x16", "bolts", "M3 × 16", "roller axle, stop pin", "hw_m3x16", "×2 + 4 + 4", "M3 × 16", "The crank roller's axle, threaded into the plate from the roller side, no nut. Also the gate's two stop pins, and the 2 screws that hold the gate insert on the wall.", "Crank plate: nothing may stick out of its outer face.", [["Hardware", "have"]]],
+  ["m3x10", "bolts", "M3 × 10 / × 12", "peg, axle, neck screw", "hw_m3x10", "~30", "M3 × 10", "The <b>pegs</b> that hold each plunger in its tube, the click and gate roller axles, and the screws for lids, caps and retainers. M3 × 12: the 2 <b>neck screws</b> per grip head.", "Pegs: through the tube slot into the plunger's peg hole. Neck screws: through the head's neck into the arm's back and front edges.", [["Hardware", "have"]]],
+  ["grub", "bolts", "M3 × 3 grub screw", "set screw", "hw_grub", "×8", "M3 × 3", "Locks a pot shaft or the coupler. Use Loctite 243 on the coupler ones.", "Coupler rim (2 per coupler), pot hubs, the TPU grip.", [["Hardware", "have"]]],
+
+  ["pot", "elec", "10 k pot", "lever pot, twist pot · WH148", "hw_pot", "×4", "16 mm, 15 mm shaft", "Measures an angle. The <b>lever pot</b> reads thrust/brake; the <b>twist pot</b> reads the grip twist. Its small board on the back sticks out 4.3 mm: solder the wires straight onto its pads.", "Lever pot: in the pod's pot wall, shaft in the coupler (right = A1). Twist pot: in the axle tip, board in the slot underneath (right = A3).", [["Electronics", "have"]]],
+  ["button", "elec", "16 mm button", "", "hw_button", "×11", "16 mm", "Thumb and trigger on each grip, 7 on the console panel.", "Grip: trigger in the head's front flat, thumb in the inboard cap. Console: button panel.", [["Electronics", "have"]]],
+  ["toggle", "elec", "ARM toggle", "MTS-102", "hw_toggle", "×1", "M6 bushing", "Arms the ramjet. Up the panel = armed.", "In the 6.4 mm hole in the button panel, guard under its nut.", [["Electronics", "have"]]],
+];
+const STACKS = [
+  ["Pivot", "outside → inside, along the M8 bolt", "Outside", "Inside", ["arm|Lever arm + bolt head", "nyloc|M8 washer", "b608|608 in outer wall", "crank|Crank plate", "spacer|Bearing spacer", "bulk|608 in the bulkhead", "nyloc|M8 washer + nyloc", "coupler|Coupler + 2 grubs", "pot|Lever pot"],
+    "<b>Drive pins</b> (2 × M4 × 35) go through the arm, through the arc slots in the outer wall, and into the crank plate. That is how the arm turns the crank."],
+  ["Spring tube", "the same in the thrust tube and the brake tube", "Middle", "Outside", ["pl_thrust|Plunger", "m3x10|Peg (M3 × 10)", "sp_thrust|Return spring", "seat|Spring seat", "m5|M5 nut + preload screw"],
+    "The crank's <b>roller</b> sits between the two plunger heads. Lever forward pushes the thrust plunger (back tube); lever back pushes the brake plunger (front tube)."],
+  ["Idle click", "from below, in the click sleeve under the coupler", "Below", "Coupler", ["m4x12|M4 × 12 + nut", "seat|Spring seat", "sp_click|Click spring", "clickpl|Click plunger", "b623|623 roller on M3 × 10", "coupler|Notch in coupler"],
+    "The roller drops into the coupler's notch at idle: that's the click. Fit it <b>before</b> the coupler, press the roller down while you slide the coupler on, then turn the coupler until the roller drops into the notch."],
+  ["Afterburner gate", "in the gate insert, from its open end, on the bench", "Outer end", "Arm cam", ["m4x12|M4 × 12", "seat|Spring seat", "sp_gate|Gate spring", "clickpl|Click plunger", "b623|623 roller on M3 × 10", "m3x16|2 stop pins (M3 × 16)", "gate|Insert on the wall (2 × M3 × 16)", "arm|Arm's cam"],
+    "Load the insert on the bench, then screw it to the outer wall, before the arm goes on."],
+  ["Grip", "from the arm up", "Arm", "Tip", ["arm|Peg on the arm", "head|Grip head", "m3x10|2 neck screws (M3 × 12)", "cover|Inboard cap", "sp_twist|Twist springs", "tpu|TPU grip", "pot|Twist pot", "retainer|Pot retainer"],
+    "The wires run up the arm and into the head. The twist pot's wires go down the hollow axle to the tip."],
+];
+// build guide steps (docs/guide, phases E–H of the first prototype); opened with ../guide/index.html#<id>
+const GUIDE = "../guide/index.html#";
+const STEPS = [
+  ["E", "Build the pods", [["e1_bearings", "Press in the bearings"], ["e2_springs", "Grease and load the return springs"], ["e3_preload", "Pegs and preload screws"], ["e4_crank", "Crank plate and spacer"], ["e10_gate", "Afterburner gate"], ["e5_pivot", "Slide in the lever"], ["e6_pins", "Drive pins"], ["e9_click", "Idle click"], ["e7_coupler", "Nyloc, coupler and lock"], ["e8_pot", "Lever pot"], ["e_feel", "Check the feel"]]],
+  ["F", "Build the grips", [["f_harness", "Thread the harness"], ["f1_buttons", "Thumb button and trigger"], ["f3_pot", "Twist pot and retainer"], ["f4_grip", "Centring springs and grip"], ["f6_head", "Head onto the arm"]]],
+  ["G", "Build the console", [["g1_board", "Board and I/O module"], ["g2_panel", "Button panel"], ["g3_toggle", "ARM toggle and guard"]]],
+  ["H", "Join, wire, flash", [["h1_join", "Join the pods to the console"], ["h_wire", "Wire it"], ["h3_lids", "Lids and feet"], ["h_flash", "Flash it as an Xbox controller"], ["h_cal", "Calibrate"]]],
+];
+const STEP = Object.fromEntries(STEPS.flatMap(([L, , ss]) => ss.map(([id, t]) => [id, L + " · " + t])));
+// which guide steps each part is used in
+const USED = {
+  pod: ["e1_bearings", "h1_join"], lid: ["h3_lids"], arm: ["e5_pivot", "e6_pins"], crank: ["e4_crank"], spacer: ["e4_crank"], coupler: ["e7_coupler"], gate: ["e10_gate"], bulk: ["e1_bearings", "e4_crank"],
+  pl_thrust: ["e2_springs", "e3_preload"], pl_brake: ["e2_springs", "e3_preload"], seat: ["e2_springs", "e9_click", "e10_gate"], clickpl: ["e9_click", "e10_gate"],
+  sp_thrust: ["e2_springs"], sp_brake: ["e2_springs"], sp_click: ["e9_click"], sp_gate: ["e10_gate"],
+  head: ["f1_buttons", "f6_head"], cover: ["f6_head"], retainer: ["f3_pot"], tpu: ["f4_grip"], sp_twist: ["f4_grip"],
+  console: ["g1_board", "h1_join"], panel: ["g2_panel"], guard: ["g3_toggle"],
+  b608: ["e1_bearings"], b623: ["e4_crank", "e9_click", "e10_gate"], m8: ["e5_pivot"], nyloc: ["e5_pivot", "e7_coupler"], m4x35: ["e6_pins"],
+  m5: ["e3_preload"], m4x12: ["e9_click", "e10_gate", "h1_join"], m3x16: ["e4_crank", "e10_gate"], m3x10: ["e3_preload", "e9_click", "f6_head"], grub: ["e7_coupler", "e8_pot"],
+  pot: ["e8_pot", "f3_pot"], button: ["f1_buttons", "g2_panel"], toggle: ["g3_toggle"],
+};
+const STACK_STEP = { "Pivot": "e5_pivot", "Spring tube": "e2_springs", "Idle click": "e9_click", "Afterburner gate": "e10_gate", "Grip": "f4_grip" };
+document.getElementById("gpanel").innerHTML = STEPS.map(([L, name, ss]) =>
+  `<div class="ph">${L} · ${name}</div>` + ss.map(([id, t]) => `<a href="${GUIDE + id}"><span>${L}</span>${t}</a>`).join("")).join("");
+const gmenu = document.getElementById("gmenu");
+document.addEventListener("click", e => { if (gmenu.open && !gmenu.contains(e.target)) gmenu.open = false; });
+document.addEventListener("keydown", e => { if (e.key === "Escape" && gmenu.open) { gmenu.open = false; gmenu.querySelector("summary").focus(); } });
+const byId = Object.fromEntries(P.map(p => [p[0], p]));
+
+document.getElementById("stacks").innerHTML = STACKS.map(([t, sub, a, b, items, note]) => `
+  <div class="stack"><h3>${t} <small>${sub}</small><a class="go" href="${GUIDE + STACK_STEP[t]}">Guide step ›</a></h3>
+    <div class="flow"><span class="end">${a}</span>${items.map((s, i) => { const [id, lab] = s.split("|");
+      return (i ? '<span class="arrow" aria-hidden="true">›</span>' : "") + `<a class="step" href="#${id}" data-go="${id}"><img src="img/${byId[id][4]}.png" alt="" loading="lazy"><span>${lab}</span></a>`; }).join("")}<span class="end">${b}</span></div>
+    <p class="note">${note}</p></div>`).join("");
+
+let group = "all";
+const filters = document.getElementById("filters");
+filters.innerHTML = [["all", "All"], ...GROUPS.map(g => [g[0], g[1]])].map(([k, l]) => `<button class="fbtn" id="f-${k}" data-g="${k}" aria-pressed="${k === "all"}">${l}</button>`).join("");
+filters.addEventListener("click", e => { const b = e.target.closest(".fbtn"); if (!b) return; group = b.dataset.g;
+  filters.querySelectorAll(".fbtn").forEach(x => x.setAttribute("aria-pressed", x === b)); render(); });
+const q = document.getElementById("q");
+q.addEventListener("input", render);
+
+function card(p) {
+  const [id, g, name, aka, img, qty, size, does, where, st] = p;
+  return `<article class="card" id="${id}">
+    <div class="well"><img src="img/${img}.png" alt="${name}" loading="lazy"><span class="qty">${qty}</span>${size ? `<span class="size">${size}</span>` : ""}</div>
+    <div class="body"><h4>${name}</h4>${aka ? `<div class="aka">also: <i>${aka}</i></div>` : ""}
+      <p class="does">${does}</p><p class="where"><b>Where:</b> ${where}</p>
+      <div class="meta">${st.map(([pl, s]) => `<span class="plate">${pl}</span><span class="chip ${ST[s][0]}">${ST[s][1]}</span>`).join("")}</div>
+      ${USED[id] ? `<div class="guide">Used in: ${USED[id].map(k => `<a href="${GUIDE + k}">${STEP[k]}</a>`).join(" · ")}</div>` : ""}</div></article>`;
+}
+function render() {
+  const t = q.value.trim().toLowerCase();
+  let html = "", n = 0;
+  for (const [g, title, sub] of GROUPS) {
+    if (group !== "all" && group !== g) continue;
+    const rows = P.filter(p => p[1] === g && (!t || p.join(" ").replace(/<[^>]+>/g, "").toLowerCase().includes(t)));
+    if (!rows.length) continue;
+    n += rows.length;
+    html += `<div class="group-title">${title}${sub ? ` <small>${sub}</small>` : ""}</div>` + rows.map(card).join("");
+  }
+  document.getElementById("grid").innerHTML = html || `<div class="empty">No part matches “${q.value}”. Try a shorter word.</div>`;
+  document.getElementById("count").textContent = `${n} of ${P.length} parts`;
+}
+render();
+
+document.getElementById("stacks").addEventListener("click", e => {
+  const a = e.target.closest("[data-go]"); if (!a) return; e.preventDefault();
+  if (group !== "all" || q.value) { q.value = ""; group = "all"; filters.querySelectorAll(".fbtn").forEach(x => x.setAttribute("aria-pressed", x.dataset.g === "all")); render(); }
+  const el = document.getElementById(a.dataset.go); if (!el) return;
+  el.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "center" });
+  document.querySelectorAll(".card.flash").forEach(c => c.classList.remove("flash"));
+  el.classList.add("flash"); setTimeout(() => el.classList.remove("flash"), 1800);
+});
+</script>
+</body>
+</html>

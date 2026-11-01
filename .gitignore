@@ -1,0 +1,10 @@
+stl/*.bak
+*.bak
+build/
+__pycache__/
+.venv/
+tools/virtual/logs/
+tools/virtual/recordings/
+tools/benchview/logs/
+.hidhide_state.json
+result.json
