@@ -326,9 +326,49 @@ def build(plate):
           f"{len(p['objects'])} parts  {p.get('warning_message') or ''}")
 
 
+PLA = "Bambu PLA Basic @BBL A1"
+
+# One complete mechanism build (no v0.6 shell), from the print list in BUILD_GUIDE C2,
+# with the per-part settings the prototype plates above settled on.
+# python tools/bambu_plates.py --release  ->  build/release_plates/
+RELEASE = [
+    (1, "arm_right", PETG, s(5, 40), [
+        ("arm_right", 1, None), ("crank_right", 1, s(5, 100)), ("coupler_right", 1, s(4, 40, **BRIM)),
+        ("spacer_x2", 1, s(3, 40, **BRIM)), ("crank_ring_x2", 1, s(3, 40, **BRIM)),
+        ("plunger_brake_x2", 1, s(4, 40)), ("plunger_thrust_x2", 1, s(6, 100))]),
+    (2, "arm_left", PETG, s(5, 40), [
+        ("arm_left", 1, None), ("crank_left", 1, s(5, 100)), ("coupler_left", 1, s(4, 40, **BRIM)),
+        ("spacer_x2", 1, s(3, 40, **BRIM)), ("crank_ring_x2", 1, s(3, 40, **BRIM)),
+        ("plunger_brake_x2", 1, s(4, 40)), ("plunger_thrust_x2", 1, s(6, 100))]),
+    (3, "pod_right", PETG, s(5, 30), [("pod_right", 1, None), ("gate_insert_right", 1, s(4, 40)),
+                                       ("bulkhead_x2", 1, s(4, 40))]),
+    (4, "pod_left", PETG, s(5, 30), [("pod_left", 1, None), ("gate_insert_left", 1, s(4, 40)),
+                                      ("bulkhead_x2", 1, s(4, 40))]),
+    (5, "pod_lid_right", PETG, s(3, 20, **SUPPORT), [("pod_lid_right", 1, None)]),
+    (6, "pod_lid_left", PETG, s(3, 20, **SUPPORT), [("pod_lid_left", 1, None)]),
+    (7, "grip_head_right", PETG, s(4, 30, **SUPPORT), [("grip_head_right", 1, None)]),
+    (8, "grip_head_left", PETG, s(4, 30, **SUPPORT), [("grip_head_left", 1, None)]),
+    (9, "small_parts", PETG, s(4, 40), [
+        ("spring_seat_x8", 8, s(3, 40, **BRIM)), ("click_legs_x4", 4, s(4, 40, **BRIM)),
+        ("grip_retainer_x2", 2, s(3, 40)), ("motor_sleeve_x2", 2, None),
+        ("pot_hub_x2", 2, s(4, 60)), ("twist_shims", 2, s(3, 100, **BRIM)),
+        ("preload_stop_x2", 2, s(3, 100, **BRIM)), ("usb_base", 1, s(3, 40)), ("usb_cap", 1, s(3, 40))]),
+    (10, "console", PETG, s(3, 20), [("console", 1, None)]),
+    (11, "covers_PLA", PLA, s(3, 20), [("arm_cap_x2", 2, None), ("grip_head_cover_right", 1, None),
+                                        ("grip_head_cover_left", 1, None)]),
+    (12, "grips_TPU", TPU, s(2, 15), [("grip_right", 1, None), ("grip_left", 1, None)]),
+    (13, "console_lid_PLA", PLA, s(3, 20), [("console_lid", 1, None)]),
+]
+
+
 if __name__ == "__main__":
     _load_index()
-    only = [int(a) for a in sys.argv[1:]]
-    for plate in PLATES:
+    args = sys.argv[1:]
+    plates = PLATES
+    if "--release" in args:
+        args.remove("--release")
+        plates, OUT = RELEASE, os.path.join(ROOT, "build", "release_plates")
+    only = [int(a) for a in args]
+    for plate in plates:
         if not only or plate[0] in only:
             build(plate)

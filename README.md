@@ -12,6 +12,10 @@ that takes an Xbox controller.
 
 ▶ **See it race:** [first tests on X](https://x.com/BensegY/status/2116945229139894321)
 
+📖 **[Interactive build guide](https://benybens.github.io/ARC-1/docs/guide/)** ·
+**[Parts viewer](https://benybens.github.io/ARC-1/docs/parts/)** ·
+**[Download v0.7](https://github.com/benybens/ARC-1/releases/latest)** (STLs + ready-to-print Bambu A1 plates)
+
 > **Status: working prototype.** Both levers, both grips and the console are
 > built and race in Galactic Racer. The v0.6 outer shell is designed and
 > checked in CAD but not printed yet. Expect to adjust tolerances for your
@@ -85,11 +89,15 @@ Details, mixing formulas and every tunable value are in
    See [tools/virtual/README.md](tools/virtual/README.md).
 1. **Parts.** [docs/BOM.md](docs/BOM.md), or the shorter list for a first build
    in [docs/PROTOTYPE.md](docs/PROTOTYPE.md).
-2. **Print.** Ready STLs are in [`stl/`](stl). To regenerate them after a CAD
-   change, install [OpenSCAD](https://openscad.org) and run `tools/export_stl.sh`
-   (on Windows, from Git Bash with `OPENSCAD="/c/Program Files/OpenSCAD/openscad.com"`).
-   `tools/check_stl.py` checks every part; `tools/bambu_plates.py` builds
-   ready-to-slice Bambu Studio plates.
+2. **Print.** On a Bambu Lab A1, grab the ready-to-print plates from the
+   [latest release](https://github.com/benybens/ARC-1/releases/latest): 13
+   plates with supports, brims, walls and infill already set per part (PETG HF,
+   PLA for the covers and console lid, TPU for the grips; about 56 h and 1.8 kg).
+   Other printers: the STLs are in [`stl/`](stl) and in the release ZIP. To
+   regenerate them after a CAD change, install [OpenSCAD](https://openscad.org)
+   and run `tools/export_stl.sh` (on Windows, from Git Bash with
+   `OPENSCAD="/c/Program Files/OpenSCAD/openscad.com"`). `tools/check_stl.py`
+   checks every part; `python tools/bambu_plates.py --release` rebuilds the plates.
 3. **Build and wire.** [docs/BUILD_GUIDE.md](docs/BUILD_GUIDE.md), or the
    interactive version in [docs/guide/](docs/guide/index.html).
    [docs/WIRING.md](docs/WIRING.md) has every wire; [docs/parts/](docs/parts/index.html)
