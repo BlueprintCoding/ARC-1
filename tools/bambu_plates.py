@@ -358,6 +358,8 @@ RELEASE = [
                                         ("grip_head_cover_left", 1, None)]),
     (12, "grips_TPU", TPU, s(2, 15), [("grip_right", 1, None), ("grip_left", 1, None)]),
     (13, "console_lid_PLA", PLA, s(3, 20), [("console_lid", 1, None)]),
+    # light build (no shell): the button panel replaces the lid; same settings as prototype plate 8
+    (14, "console_panel", PETG, s(3, 20), [("console_panel", 1, None), ("shell_arm_guard", 1, s(3, 30))]),
 ]
 
 
