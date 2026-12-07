@@ -16,6 +16,9 @@ that takes an Xbox controller.
 **[Parts viewer](https://benybens.github.io/ARC-1/docs/parts/)** ·
 **[Download v0.7](https://github.com/benybens/ARC-1/releases/latest)** (STLs + ready-to-print Bambu A1 plates)
 
+🔔 **[Follow the project](#follow-the-project):** ARC-R, the assembled version ·
+live builds on Twitch · videos on TikTok and YouTube
+
 > **Status: working prototype.** Both levers, both grips and the console are
 > built and race in Galactic Racer. The v0.6 outer shell is designed and
 > checked in CAD but not printed yet. Expect to adjust tolerances for your
@@ -141,6 +144,24 @@ snap on with magnets. Designed and checked in CAD (fits the bed, watertight,
 pass `tools/check_stl.py` yet (floating bodies, hanging edges): fix pending.
 Every part of the working prototype passes.
 Build steps: [ASSEMBLY.md § 7](docs/ASSEMBLY.md#7-shell-the-podracer-look-v06-optional).
+
+## Follow the project
+
+ARC-1 keeps moving, and the next version is on its way.
+
+- **ARC-R, delivered assembled.** The planned version for people who would
+  rather race than print and solder. It is designed so far, not built yet, and
+  has no date or price. **[Sign up at outlandsight.com/arc-r](https://outlandsight.com/arc-r?src=github)**
+  to get one email when the crowdfunding campaign opens. No payment, no
+  commitment.
+- **Live on Twitch:** [twitch.tv/bensybns](https://www.twitch.tv/bensybns).
+  Building, tuning and racing live: the best place to watch the project evolve
+  and ask questions.
+- **Short videos:** [TikTok @beysirtv](https://www.tiktok.com/@beysirtv) and
+  [YouTube @benybensdev](https://www.youtube.com/@benybensdev).
+- **News:** [@BensegY on X](https://x.com/BensegY).
+- **Building one?** Open an [issue](https://github.com/benybens/ARC-1/issues)
+  with your questions and photos: your feedback shapes the next version.
 
 ## Roadmap ideas
 
