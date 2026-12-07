@@ -129,8 +129,11 @@ Tick them off as they come off the bed.
 - [ ] `shell_knob_x2` (black, 2), `shell_link_x4` (any colour, 4)
 - [ ] `grip_ring_x2` (red, 2), `grip_collar_x2` (silver, 2), `grip_nozzle_x2` (silver, 2)
 
-Do **not** print `console_panel` or `bluejet_cover_*` (they're v0.5 parts and
-only export with `SKIN_V05=1`).
+**Light build (no shell):** print `console_panel` (the button panel) and the
+red `shell_arm_guard` instead of `console_lid` and the shell parts; see phase G.
+
+Do **not** print `bluejet_cover_*` (v0.5 parts, they only export with
+`SKIN_V05=1`).
 
 ### C3. Clean-up and test fits
 

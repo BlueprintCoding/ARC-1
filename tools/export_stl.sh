@@ -55,7 +55,6 @@ if [ "${SKIN_V05:-0}" = 1 ]; then
   ex skin escutcheon  "skin_escutcheon_x4"     # 1 red CIRCLE, 2 grey VIEW/START, 1 spare
   ex skin escutcheon_dpad "skin_escutcheon_dpad"  # amber
   ex skin grip_cap    "skin_grip_cap_x2"
-  ex body panel       "console_panel"       # v0.5 button panel
   ex body arm_base    "bluejet_cover_base"
   ex body arm_hood    "bluejet_cover_hood"
 fi
@@ -77,6 +76,7 @@ ex grip pot_hub    "pot_hub_x2"            # 2026-10-24: PETG hub on the twist p
 ex grip twist_shims "twist_shims"          # 2026-10-24: preload shims for the twist springs (3 pairs)
 ex body console    "console"
 ex body panel_lid  "console_lid"          # v0.6: plain lid, the controls are in the shell
+ex body panel      "console_panel"        # light build (no shell): button panel, replaces console_lid
 ex body usb_base   "usb_base"             # USB strain relief, straddles the Pro Micro stops
 ex body usb_cap    "usb_cap"
 echo "done"
