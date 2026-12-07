@@ -60,7 +60,7 @@ def read_config():
         m = re.search(r"const\s+bool\s+LEVER_BRAKE_ENABLED\s*=\s*(true|false)", src)
         if m:
             cfg["LEVER_BRAKE_ENABLED"] = m.group(1) == "true"
-        m = re.search(r"AB_MODE\s*=\s*AB_MODE_(HOLD|TAP|TOGGLE|LATCH)", src)
+        m = re.search(r"AB_MODE\s*=\s*AB_MODE_(HOLD|TAP|TOGGLE|LATCH|ZONE)", src)
         if m:
             cfg["AB_MODE"] = m.group(1)
         m = re.search(r"const\s+bool\s+AB_NEED_BOTH\s*=\s*(true|false)", src)
@@ -124,7 +124,9 @@ class Mixer:
         self.ab_was = ab_now
         if raw[0] <= -c["AB_CANCEL_DEG"] and raw[1] <= -c["AB_CANCEL_DEG"]:   # both pulled back
             self.ab_latched = False
-        ab = {"HOLD": ab_now, "TOGGLE": self.ab_on, "LATCH": self.ab_latched}.get(c["AB_MODE"], time.monotonic() < self.tap_until)
+        if c["AB_MODE"] == "ZONE" and not any(self.through):    # both back under the gate
+            self.ab_latched = False
+        ab = {"HOLD": ab_now, "TOGGLE": self.ab_on, "LATCH": self.ab_latched, "ZONE": self.ab_latched}.get(c["AB_MODE"], time.monotonic() < self.tap_until)
         # past the gate: full thrust; yaw keeps the whole travel (steers in the afterburner zone)
         fwd, back = c["lever_gate"] - dz, c["lever_back"] - dz
         a = [self.idle_deadzone(x) for x in raw]
@@ -189,6 +191,16 @@ def selftest():
         good = got == [w for _, w in seq]
         ok &= good
         print(("PASS " if good else "FAIL ") + "afterburner latch: on through the gate, off with both levers back"
+              + ("" if good else f"  got {got}"))
+    if m.c["AB_MODE"] == "ZONE":
+        # both through -> on; one back under the gate -> still on; both under -> off;
+        # one alone through -> still off; both through again -> on
+        m = Mixer(m.c)
+        seq = [((stop, stop), True), ((30, stop), True), ((30, 20), False), ((stop, 20), False), ((stop, stop), True)]
+        got = [m.mix(l, r, 0, 0)["ab"] for (l, r), _ in seq]
+        good = got == [w for _, w in seq]
+        ok &= good
+        print(("PASS " if good else "FAIL ") + "afterburner zone: on with both through, off once both are back under the gate"
               + ("" if good else f"  got {got}"))
     return 0 if ok else 1
 

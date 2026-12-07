@@ -166,6 +166,9 @@ const float LEVER_BACK_DEG = 15.0f;
 //                  is held, so you can come back under the gate and steer normally
 //   AB_MODE_LATCH  pushing through the gate switches it on (held, steer freely); pulling
 //                  both levers back past AB_CANCEL_DEG at the same time switches it off
+//   AB_MODE_ZONE   pushing through the gate switches it on; it stays on while at least one
+//                  lever is still past the gate, and goes off once both are back under it.
+//                  Pushing both through again switches it back on
 //   AB_NEED_BOTH false: either lever boosts; true: both must be through
 // It switches on AB_ON_DEG past the gate and off again under AB_OFF_DEG,
 // so resting against the gate never flickers it. Past the gate thrust stays at
@@ -174,7 +177,8 @@ const float LEVER_BACK_DEG = 15.0f;
 #define AB_MODE_TAP  2
 #define AB_MODE_TOGGLE 3
 #define AB_MODE_LATCH  4
-const uint8_t AB_MODE      = AB_MODE_LATCH;
+#define AB_MODE_ZONE   5
+const uint8_t AB_MODE      = AB_MODE_ZONE;
 const bool    AB_NEED_BOTH = true;    // both levers through the gate to toggle it
 const Out     AB_OUT       = O_A;
 const float   AB_ON_DEG    = 2.5f;
@@ -226,6 +230,19 @@ const float PEDAL_DEADZONE = 0.05f;
 // AIR BRAKE: the right grip's thumb button (BT_BOOST) flaps the air brakes:
 // brake (L2) goes to at least AIRBRAKE_LEVEL while it is held, whatever the levers do.
 const float AIRBRAKE_LEVEL = 1.0f;
+
+// PITCH HOLD: hold BOTH thumb buttons (air brake + drift) and the levers fly the nose instead
+// of the engines. Thrust and brake stay where they were when the second button went down;
+// the lever position is the pitch, like twisting the grips: front stop (+LEVER_FWD_DEG) = full
+// nose down, idle = level, back stop (-LEVER_BACK_DEG) = full nose up. Levers at full push
+// when the mode starts = full nose down at once. The lever furthest from idle wins, and the
+// grips still work. Yaw stays on
+// the lever difference. Let go of either button and the levers drive the engines again.
+// The button still held after that stays silent until it is released, and neither thumb
+// button reaches the game while in the mode (no air brake, no drift).
+const bool     PITCH_HOLD_ENABLED   = true;
+const uint16_t PITCH_HOLD_CHORD_MS  = 80;     // a lone thumb press waits this long for the other one
+                                              // before braking / drifting (0 = acts at once)
 
 // Analog smoothing, 0..1 (1 = no filtering). Each reading is already the
 // sum of 4 samples.

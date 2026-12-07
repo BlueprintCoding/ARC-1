@@ -24,8 +24,9 @@ The PS5 name is in brackets because that is what your current bindings use.
 | You do this | Game receives | Game action |
 |---|---|---|
 | Both levers forward, up to the gate | **RT** (R2), 0–100 % | Thrust |
-| **Both** levers pushed through the gate | **A** (Cross ✕) held until cancelled | Afterburner on (latched: come back under the gate and steer) |
-| **Both** levers pulled back past 5° behind idle | releases **A** | Afterburner off |
+| **Both** levers pushed through the gate | **A** (Cross ✕) held | Afterburner on (stays on while at least one lever is past the gate: ease one back to steer) |
+| **Both** levers back under the gate | releases **A** | Afterburner off; push both through again to relight it |
+| **Both thumb buttons** held (pitch hold) | thrust / brake frozen, levers on **Left stick Y** | Keeps the current speed; the lever position becomes the pitch, like the twist grips: front stop = full nose down, idle = level, back stop = full nose up. Let go of either button: normal thrust again. Neither thumb button reaches the game in this mode |
 | Left lever ahead of right / right ahead of left, anywhere in the travel | **Left stick X** | Yaw right / left (also in the afterburner zone) |
 | Roll a grip forward / back (wrist twist) | **Left stick Y** | Pitch, from the grip twisted furthest |
 | Right grip, thumb button (or the pedal) | **LT** (L2), 100 % | Air brake |

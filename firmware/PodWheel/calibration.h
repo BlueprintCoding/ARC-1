@@ -2,10 +2,10 @@
 #pragma once
 #include "types.h"
 
-const uint16_t CAL_FILE_ID = 59302;   // checksum of the values below; 0 = no file
+const uint16_t CAL_FILE_ID = 29396;   // checksum of the values below; 0 = no file
 const AxisCal CAL_FILE[AX_COUNT] = {        // zero, lo, mid, hi, gate
-  {    0, 2611, 2759, 3531, 3324 },   // lever_L  (2026-11-01 00:30 virtual autocal)
-  {    0, 1579, 1929, 2676, 2477 },   // lever_R  (2026-11-01 00:30 virtual autocal)
+  {    0, 1131, 1560, 2379, 2118 },   // lever_L  (2026-11-04 20:34 virtual autocal)
+  {    0, 1564, 1996, 2704, 2507 },   // lever_R  (2026-11-04 20:34 virtual autocal)
   {    0, 1526, 2048, 2570,    0 },   // twist_L  (default)
   {    0, 1457, 1897, 2159,    0 },   // twist_R  (2026-10-25 17:41 benchview)
   {    0,  300,  300, 3800,    0 },   // pedal  (default)

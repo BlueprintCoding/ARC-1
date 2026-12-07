@@ -61,6 +61,7 @@ bool btnState[BT_COUNT];
 bool btnRaw[BT_COUNT];
 bool btnShifted[BT_COUNT];     // layer latched when the button went down
 bool btnMuted[BT_COUNT];       // held across a calibration: ignored until released
+bool pitchHoldOn = false;      // both thumb buttons held: levers fly the pitch (PITCH_HOLD_*)
 uint32_t btnChangedAt[BT_COUNT];
 bool pressEdge[BT_COUNT];      // went down this loop
 enum Mode : uint8_t { MODE_PLAY, MODE_CALIBRATE };
@@ -306,8 +307,10 @@ static float idleDeadzone(float deg) {
   return m <= 0 ? 0 : (deg > 0 ? m : -m);
 }
 
-static PadState mixPodracer() {
+static PadState mixPodracer(bool hold) {
   PadState s;
+  static bool held = false;
+  static float heldThrust = 0, heldBrake = 0;
   float twl = TWIST_L_ENABLED ? twistNorm(filtered[AX_TWIST_L], cal.axis[AX_TWIST_L]) : 0;
   float twr = TWIST_R_ENABLED ? twistNorm(filtered[AX_TWIST_R], cal.axis[AX_TWIST_R]) : 0;
 
@@ -322,7 +325,7 @@ static PadState mixPodracer() {
   }
   // afterburner: on AB_ON_DEG past the gate, off under AB_OFF_DEG (hysteresis)
   static bool through[2] = { false, false };
-  for (uint8_t i = 0; i < 2; i++) {
+  for (uint8_t i = 0; i < 2 && !hold; i++) {   // pitch hold: the afterburner keeps its state
     float past = s.lever[i] - LEVER_GATE_DEG;
     if (past > AB_ON_DEG) through[i] = true;
     else if (past < AB_OFF_DEG) through[i] = false;
@@ -332,11 +335,13 @@ static PadState mixPodracer() {
   static uint32_t tapUntil = 0;
   static bool abToggled = false;
   static bool abLatched = false;
+  if (hold) abNow = abWas;
   if (abNow && !abWas) { tapUntil = millis() + 100; abToggled = !abToggled; abLatched = true; }
   abWas = abNow;
-  if (s.lever[0] <= -AB_CANCEL_DEG && s.lever[1] <= -AB_CANCEL_DEG) abLatched = false;   // both pulled back
+  if (!hold && s.lever[0] <= -AB_CANCEL_DEG && s.lever[1] <= -AB_CANCEL_DEG) abLatched = false;   // both pulled back
+  if (!hold && AB_MODE == AB_MODE_ZONE && !through[0] && !through[1]) abLatched = false;          // both back under the gate
   s.ab = AB_MODE == AB_MODE_HOLD ? abNow : AB_MODE == AB_MODE_TOGGLE ? abToggled
-       : AB_MODE == AB_MODE_LATCH ? abLatched : (int32_t)(tapUntil - millis()) > 0;
+       : (AB_MODE == AB_MODE_LATCH || AB_MODE == AB_MODE_ZONE) ? abLatched : (int32_t)(tapUntil - millis()) > 0;
 
   // past the gate: full thrust. Yaw keeps the whole travel, so the levers still steer in
   // the afterburner zone (both on the front stop, ease one back = turn)
@@ -351,6 +356,10 @@ static PadState mixPodracer() {
   s.thrust = THRUST_MODE == THRUST_MODE_MAX ? max(t[0], t[1]) : (t[0] + t[1]) * 0.5f;
   s.brake  = LEVER_BRAKE_ENABLED ? clampf(-(n[0] + n[1]) * 0.5f, 0, 1) : 0;
   if (PEDAL_ENABLED) s.brake = max(s.brake, pedalNorm(filtered[AX_PEDAL], cal.axis[AX_PEDAL]));
+  // pitch hold: keep the engines where they were, remember where the levers were
+  if (hold && !held) { heldThrust = s.thrust; heldBrake = s.brake; }
+  held = hold;
+  if (held) { s.thrust = heldThrust; s.brake = heldBrake; }
 
   // same scale on both sides of idle: 5 deg apart steers the same in thrust or brake
   float yaw = deadzone(clampf((a[0] - a[1]) / fwd * YAW_GAIN, -1, 1), YAW_DEADZONE);
@@ -368,7 +377,17 @@ static PadState mixPodracer() {
   // the grip twisted furthest wins
   float tw = fabs(twl) >= fabs(twr) ? twl : twr;
   float pitch = deadzone(tw, PITCH_DEADZONE);
-  s.pitch = expo(INVERT_PITCH ? -pitch : pitch, PITCH_EXPO);
+  if (INVERT_PITCH) pitch = -pitch;
+  if (held) {
+    // lever position = pitch: front stop +1 (stick forward, nose down), idle 0, back stop -1.
+    // The lever furthest from idle wins.
+    float p[2];
+    for (uint8_t i = 0; i < 2; i++)
+      p[i] = clampf(s.lever[i] >= 0 ? s.lever[i] / LEVER_FWD_DEG : s.lever[i] / LEVER_BACK_DEG, -1, 1);
+    float lp = deadzone(fabs(p[0]) >= fabs(p[1]) ? p[0] : p[1], PITCH_DEADZONE);
+    if (fabs(lp) > fabs(pitch)) pitch = lp;
+  }
+  s.pitch = expo(pitch, PITCH_EXPO);
   return s;
 }
 
@@ -784,9 +803,24 @@ void loop() {
   readAxes();
   readButtons();
 
-  PadState s = mixPodracer();
-  if (btnState[BT_BOOST]) s.brake = max(s.brake, AIRBRAKE_LEVEL);   // right thumb: air brake
+  // pitch hold: both thumb buttons down. Once in it, both are muted until released, so
+  // letting go of one never fires the other's air brake / drift.
+  bool pitchHold = PITCH_HOLD_ENABLED && mode == MODE_PLAY && btnState[BT_BOOST] && btnState[BT_DRIFT]
+                   && !(btnMuted[BT_BOOST] && btnMuted[BT_DRIFT] && !pitchHoldOn);
+  if (pitchHold) btnMuted[BT_BOOST] = btnMuted[BT_DRIFT] = true;
+  pitchHoldOn = pitchHold;
+  // a lone thumb press waits PITCH_HOLD_CHORD_MS for the other one before acting
+  bool thumbWait[2] = { false, false };
+  if (PITCH_HOLD_ENABLED) {
+    const uint8_t th[2] = { BT_BOOST, BT_DRIFT };
+    for (uint8_t i = 0; i < 2; i++)
+      thumbWait[i] = btnState[th[i]] && millis() - btnChangedAt[th[i]] < PITCH_HOLD_CHORD_MS;
+  }
+
+  PadState s = mixPodracer(pitchHold);
+  if (btnState[BT_BOOST] && !btnMuted[BT_BOOST] && !thumbWait[0]) s.brake = max(s.brake, AIRBRAKE_LEVEL);   // right thumb: air brake
   uint32_t out = buttonOutputs();
+  if (thumbWait[1]) out &= ~(1UL << (btnShifted[BT_DRIFT] ? MAP_SHIFT : MAP_NORMAL)[BT_DRIFT]);
   if (s.ab) out |= 1UL << AB_OUT;
   abLed = s.ab;
   if (mode == MODE_PLAY) {
