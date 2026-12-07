@@ -30,8 +30,9 @@ live builds on Twitch · videos on TikTok and YouTube
 - **Steering** = the *difference* between the two levers, as on a real pod.
   Ease the left lever back and you turn left. Same feel in thrust and in brake.
 - **Afterburner gate**: at full thrust each lever meets a spring-loaded wall.
-  Push both through it and the afterburner latches on. It stays on while you
-  ease one lever back to corner; pull both back to cancel it.
+  Push both through it and the afterburner lights. It stays on while at least
+  one lever is past the gate, so you can ease one back to corner; bring both
+  back under the gate to cut it.
 - **Twist grips** for pitch, spring-centred.
 - **Thumbs and fingers**: boost/air brake, drift, ability and the ramjet are on
   the grips, so you never let go of the levers mid-race. The centre console
