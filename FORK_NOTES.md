@@ -50,7 +50,7 @@ rates above are estimates. Before you print the pods:
 ## CAD
 
 - **Grip pot hub:** the M3 × 3 grub screw now goes through a **short M3 heat-set insert**
-  (`m3_insert_d` 4.0, `m3_insert_l` 3.0) instead of threading into the PETG. Upstream's
+  (`m3_insert_l` 4.0 for M3 × 4 inserts; set `m3_insert_d` to the hole size the insert maker gives) instead of threading into the PETG. Upstream's
   LESSONS 3b and 5v rule this out for clamping screws.
 - **Coin motors:** `coin_h` is 2.0 for 10 × 2 mm motors.
 

@@ -25,7 +25,7 @@ btn_d        = 16;      // 16 mm momentary push button (all buttons)
 led_d        = 5;
 
 m3_pilot  = 2.6;  m3_clear = 3.4;
-m3_insert_d = 4.0;  m3_insert_l = 3.0;   // short M3 heat-set insert (M3 x 3, for a 4.0 hole): clamp screws never thread into the print
+m3_insert_d = 4.0;  m3_insert_l = 4.0;   // M3 x 4 heat-set insert; set m3_insert_d to the hole size its maker gives: clamp screws never thread into the print
 m4_pilot  = 3.7;  m4_clear = 4.4;  m4_nut_af = 7.2;  m4_nut_h = 3.2;
 // m4_pilot: prints ~3.5 (holes come out ~0.2 small); a printed 3.3 measured 3.1
 // and an M4 needed it drilled to 3.5 (crank, 2026-10-19)
