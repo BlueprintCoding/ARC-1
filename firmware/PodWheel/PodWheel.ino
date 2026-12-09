@@ -68,6 +68,14 @@ enum Mode : uint8_t { MODE_PLAY, MODE_CALIBRATE };
 Mode mode = MODE_PLAY;
 bool viewUsedAsShift = false;
 uint32_t viewDownAt = 0, backPulseUntil = 0, armPulseUntil = 0;
+
+// A deadline still ahead? Clears it once passed: a stale one would read as ahead again
+// after millis() moves 2^31 ms (~24.8 days) on, and hold its output for that long.
+static bool pending(uint32_t &until) {
+  if (until && (int32_t)(until - millis()) > 0) return true;
+  until = 0;
+  return false;
+}
 Out armPulseOut = O_NONE;
 static bool armToggle(uint8_t i) { return ARM_IS_TOGGLE && i == BT_ARM; }
 
@@ -256,8 +264,8 @@ static uint32_t buttonOutputs() {
   uint32_t out = 0;
   for (uint8_t i = 0; i < BT_COUNT; i++)
     if (btnState[i] && !btnMuted[i] && i != BT_VIEW && !armToggle(i)) out |= 1UL << (btnShifted[i] ? MAP_SHIFT : MAP_NORMAL)[i];
-  if ((int32_t)(backPulseUntil - millis()) > 0) out |= 1UL << O_BACK;
-  if ((int32_t)(armPulseUntil - millis()) > 0) out |= 1UL << armPulseOut;
+  if (pending(backPulseUntil)) out |= 1UL << O_BACK;
+  if (pending(armPulseUntil)) out |= 1UL << armPulseOut;
   return out & ~(1UL << O_NONE);
 }
 
@@ -341,7 +349,7 @@ static PadState mixPodracer(bool hold) {
   if (!hold && s.lever[0] <= -AB_CANCEL_DEG && s.lever[1] <= -AB_CANCEL_DEG) abLatched = false;   // both pulled back
   if (!hold && AB_MODE == AB_MODE_ZONE && !through[0] && !through[1]) abLatched = false;          // both back under the gate
   s.ab = AB_MODE == AB_MODE_HOLD ? abNow : AB_MODE == AB_MODE_TOGGLE ? abToggled
-       : (AB_MODE == AB_MODE_LATCH || AB_MODE == AB_MODE_ZONE) ? abLatched : (int32_t)(tapUntil - millis()) > 0;
+       : (AB_MODE == AB_MODE_LATCH || AB_MODE == AB_MODE_ZONE) ? abLatched : pending(tapUntil);
 
   // past the gate: full thrust. Yaw keeps the whole travel, so the levers still steer in
   // the afterburner zone (both on the front stop, ease one back = turn)
@@ -698,12 +706,12 @@ static void updateLed() {
   uint32_t t = millis();
   bool on;
   if (pressEdge[BT_TRIGGER_R] || pressEdge[BT_ABILITY]) trigBlinkUntil = t + LED_TRIGGER_MS;
-  if (preflightUntil && (int32_t)(preflightUntil - t) > 0) on = ((preflightUntil - t) / 200) % 2;   // pre-flight: 3 blinks
-  else if (calErrorUntil && (int32_t)(calErrorUntil - t) > 0) on = (t / 40) % 2;   // flicker: not saved
+  if (pending(preflightUntil)) on = ((preflightUntil - t) / 200) % 2;   // pre-flight: 3 blinks
+  else if (pending(calErrorUntil)) on = (t / 40) % 2;   // flicker: not saved
   else if (mode == MODE_CALIBRATE) on = (t / 100) % 2;                        // fast blink: calibrating
   else if (sensorFault)            on = (t % 1000) < 400 && (t % 200) < 100;  // double blink: I2C (buttons / encoder)
   else if (!calValid)              on = (t / 1000) % 2;                       // slow blink: never calibrated
-  else if ((int32_t)(trigBlinkUntil - t) > 0) on = !btnState[BT_ARM];        // trigger click: one blink against the armed state
+  else if (pending(trigBlinkUntil)) on = !btnState[BT_ARM];        // trigger click: one blink against the armed state
   else if (btnState[BT_ARM] && abLed) on = (t / LED_AB_HALF_MS) % 2;          // armed + afterburner: fast blink
   else if (btnState[BT_BOOST] || btnState[BT_DRIFT]) on = (t / LED_THUMB_HALF_MS) % 2;   // thumb held: slow blink
   else                             on = btnState[BT_ARM];                      // armed: steady

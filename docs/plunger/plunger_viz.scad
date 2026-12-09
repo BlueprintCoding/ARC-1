@@ -22,5 +22,5 @@ if (piece == "tube") intersection() {
 }
 // numbers for the viewer
 echo(str("META ", face_gap, " ", roller_r, " ", piston_len, " ", thrust_spring[0], " ",
-         face_gap + 3 + thrust_spring[0] + piston_len, " ", face_gap + 3 + thrust_spring[0] + piston_len + thrust_spring[1] - spring_preload, " ",
-         plunger_neck_d, " ", plunger_fillet, " ", spring_preload, " ", lever_fwd));
+         face_gap + 3 + thrust_spring[0] + piston_len, " ", face_gap + 3 + thrust_spring[0] + piston_len + thrust_spring[1] - thrust_preload, " ",
+         plunger_neck_d, " ", plunger_fillet, " ", thrust_preload, " ", lever_fwd));

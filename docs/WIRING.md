@@ -17,7 +17,7 @@ MISO / SCK / MOSI.
 
 | Pin | Connects to | Source | Output |
 |---|---|---|---|
-| A4 | Left lever pot wiper | left harness | Thrust/brake/yaw |
+| A0 | Left lever wiper (pot, or AS5600 OUT) | left harness | Thrust/brake/yaw. A4 on an Arduino Micro; the Pro Micro has no A4 pin (`PIN_LEVER_L` in `config.h`) |
 | A1 | Right lever pot wiper | right harness | Thrust/brake/yaw |
 | A2 | Left twist pot wiper | left harness | Pitch |
 | A3 | Right twist pot wiper | right harness | Pitch |
@@ -64,9 +64,9 @@ button sends (`MAP_NORMAL` / `MAP_SHIFT`).
 - **ARM** is the v0.6 toggle switch: its common to GND, one throw (the one
   that closes when the lever is UP) to P4. With the v0.5 push button, wire it
   like the others and set `ARM_IS_TOGGLE = false`.
-- Leave the address jumpers (A0–A2) at their default. A **PCF8574AT** module
-  answers at **0x38** (the firmware's default). If yours is a plain
-  **PCF8574T**, it answers at 0x20: set `PCF_ADDR = 0x20` in `config.h`.
+- Leave the address jumpers (A0–A2) at their default (all to GND). A plain
+  **PCF8574T** module (e.g. HW-171) answers at **0x20**, the firmware's default.
+  A **PCF8574AT** answers at 0x38: set `PCF_ADDR = 0x38` in `config.h`.
 - Most modules already have I2C pull-up resistors on SDA/SCL. Don't add more.
 - If you wire a button to a different input, change `PCF_ORDER` in `config.h`.
 - If the module is missing or miswired, the console buttons read as released
@@ -101,7 +101,7 @@ through its supply wire. If the pots shared it, every rumble would wobble the
 pot reference by a few mV. The brake zone has few counts, so that shows up as
 brake flicker. Join orange and red only at the Pro Micro's VCC pin.
 
-At the Pro Micro end, solder a **100 nF capacitor from each pot wiper (A1–A4)
+At the Pro Micro end, solder a **100 nF capacitor from each pot wiper (A0–A3)
 to GND**. Together with the 4× oversampling in the firmware, this keeps
 the readings still.
 

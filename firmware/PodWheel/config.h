@@ -30,13 +30,13 @@ const float POT_DEG = 235.0f;
 // All buttons are wired input -> button -> GND.
 // ---------------------------------------------------------------------------
 // Analog: 10k linear pots, outer legs to the pot 5 V wire / GND, wiper to the pin
-const uint8_t PIN_LEVER_L = A4;   // left engine throttle lever
+const uint8_t PIN_LEVER_L = A0;   // left engine throttle lever (A4 on an Arduino Micro: the Pro Micro has no A4 pin)
 const uint8_t PIN_LEVER_R = A1;   // right engine throttle lever
 const uint8_t PIN_TWIST_L = A2;   // left grip twist (pitch)
 const uint8_t PIN_TWIST_R = A3;   // right grip twist (pitch)
 const uint8_t PIN_PEDAL   = A6;   // = pin 4. Optional brake pedal (pot)
-const bool    TWIST_L_ENABLED = false;  // temporarily disabled: broken potentiometer
-const bool    TWIST_R_ENABLED = false;  // temporarily disabled: broken potentiometer
+const bool    TWIST_L_ENABLED = true;
+const bool    TWIST_R_ENABLED = true;
 const bool    PEDAL_ENABLED = false;
 
 // Grip buttons and spares, straight to the Pro Micro (internal pull-ups)
@@ -281,7 +281,7 @@ const int16_t PEDAL_MIN_COUNTS = 300;   // of 4096
 // Set HAPTIC_MAX to 0 to switch haptics off.
 // ---------------------------------------------------------------------------
 const uint8_t HAPTIC_MIN = 80;
-const uint8_t HAPTIC_MAX = 200;
+const uint8_t HAPTIC_MAX = 150;   // ~2.9 V average on 5 V: safe for 3 V coin motors (200 = ~3.9 V)
 // The motors stop when the PC sleeps or the USB link drops. A game that
 // crashes mid-rumble leaves the last value set: after this long with the
 // exact same non-zero value, the motors stop until the game changes it.

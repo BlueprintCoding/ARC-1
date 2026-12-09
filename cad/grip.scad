@@ -195,7 +195,8 @@ module grip() {
 }
 
 // Pot hub (PETG), in the grip frame from z = cap0: the pot shaft (from the axle tip at bore_l + 0.4)
-// reaches hub_engage() into it. M3 x 3 grub at the bottom of a 5 mm hole, as in the coupler.
+// reaches hub_engage() into it. M3 x 3 grub in a short M3 heat-set insert, at the bottom of a 5 mm hole
+// (it threaded straight into the PETG before, which LESSONS 3b / 5v say never to do for a clamp).
 // One flat faces +X (the grip's access hole): turn the hub until its hole shows through.
 function hub_engage() = axle_len - 0.5 + pot_shaft_len - (axle_len - 0.9 + retainer_t + 5.4);
 function hub_grub_z() = hub_engage() / 2;
@@ -203,8 +204,10 @@ module pot_hub() difference() {
   rotate([0, 0, 30]) cylinder(d = hub_af / cos(30), h = hub_l, $fn = 6);
   translate([0, 0, -1]) cylinder(d = pot_shaft_d + pot_shaft_fit, h = hub_engage() + 1.5);
   translate([0, 0, hub_grub_z()]) rotate([0, 90, 0]) {
-    cylinder(d = m3_pilot, h = 7);
-    translate([0, 0, 6]) cylinder(d = 5, h = 6);
+    cylinder(d = m3_clear, h = 7);                                       // grub passage to the shaft
+    ins0 = (pot_shaft_d + pot_shaft_fit) / 2 + 0.4;                      // insert stops 0.4 short of the bore
+    translate([0, 0, ins0]) cylinder(d = m3_insert_d, h = m3_insert_l + 0.2);
+    translate([0, 0, ins0 + m3_insert_l + 0.2]) cylinder(d = max(5, m3_insert_d + 1), h = 6);   // access for the iron and the key
   }
 }
 

@@ -25,6 +25,7 @@ btn_d        = 16;      // 16 mm momentary push button (all buttons)
 led_d        = 5;
 
 m3_pilot  = 2.6;  m3_clear = 3.4;
+m3_insert_d = 4.0;  m3_insert_l = 3.0;   // short M3 heat-set insert (M3 x 3, for a 4.0 hole): clamp screws never thread into the print
 m4_pilot  = 3.7;  m4_clear = 4.4;  m4_nut_af = 7.2;  m4_nut_h = 3.2;
 // m4_pilot: prints ~3.5 (holes come out ~0.2 small); a printed 3.3 measured 3.1
 // and an M4 needed it drilled to 3.5 (crank, 2026-10-19)
@@ -199,9 +200,15 @@ tube_z   = piv_z - roller_r;       // ... and height = roller height at idle
 tube_bore = 11.0;  tube_wall = 2.2;   // outside stays 15.4; brake spring is 10.0 OD
 face_gap  = roller_d/2 + 0.1;      // plunger face distance from the roller centre at idle
 // [neck length, spring free length, travel] per side
-thrust_spring = [16, 36,   roller_r * sin(lever_fwd)];  // Tevema D11975: 1.0 wire, 9 OD x 36, 2.09 N/mm (Ln 13.5; 15.2 long at 50 deg)
-brake_spring  = [ 8, 34.4, roller_r * sin(15)];  // Tevema D12347Q: 1.4 wire, 10 OD x 34.4, 6.48 N/mm (Ln 18.4)
-spring_preload = 5.5;
+// Amazon springs (uxcell), tuned by force rather than rate: preload = target idle force / measured
+// rate (kitchen scale: grams / 102 / mm pressed). Targets from the original Tevema springs:
+// thrust 11.5 N at idle / 43.5 N at full thrust, brake 35.6 N / 69 N. Check: free length - preload
+// - travel >= solid length + 1 (thrust travel 15.3, brake 5.2).
+// (Original: Tevema D11975 1.0 x 9 OD x 36, 2.09 N/mm and D12347Q 1.4 x 10 OD x 34.4, 6.48 N/mm, both 5.5 preload.)
+thrust_spring = [16, 35,   roller_r * sin(lever_fwd)];  // uxcell 1.0 wire, 9 OD x 35, 304 SS, ~1.9 N/mm (est.): 13.7 long at full thrust, solid ~11
+brake_spring  = [ 8, 35,   roller_r * sin(15)];  // uxcell 1.2 wire, 10 OD x 35, spring steel (black), ~5 N/mm (est.): 22.8 long at full brake, solid ~10
+thrust_preload = 6;     // ~1.9 N/mm x 6 = 11.4 N at idle; set to 11.5 / measured rate
+brake_preload  = 7;     // ~5 N/mm x 7 = 35 N at idle; set to 35.6 / measured rate
 
 // ------------------------------------------------ afterburner gate ---------
 // A spring-loaded 623 roller (a second click plunger) sits in a housing on
@@ -217,7 +224,10 @@ gate_step   = 30.8;     // eye radius right after the gate
 gate_top    = 32.0;     // eye radius at the front hard stop (gives ~3.6 N pull-back in the afterburner zone)
 gate_rise   = 4;        // degrees over which the step climbs (steep = crisp wall)
 gate_cam_w  = 11;       // cam width along X, from the arm's inner face
-gate_spring = [16, 3];  // Tevema D12098E: 1.1 wire, 7.5 OD x 16, 10.35 N/mm; [free length, preload]
+// [free length, preload]. Target ~31 N at the wall (preload) and ~57 N at the stop (+2.5 mm): set preload
+// to 31 / measured rate, keeping free length - preload - 2.5 >= solid length + 0.5.
+// (Original: Tevema D12098E 1.1 x 7.5 OD x 16, 10.35 N/mm, [16, 3].)
+gate_spring = [15, 2.2];  // uxcell 1.2 wire, 8 OD x 15, spring steel, ~14 N/mm (est.): 10.3 long at the stop, solid ~7
 piston_len = 14;
 // plunger body (2026-10-31, was a d 6 neck with a sharp corner): the left thrust plunger snapped at the
 // root of its neck, against the head. The roller climbs its arc, so at the 45-50 deg stop it pushes
@@ -233,7 +243,7 @@ plunger_neck_d = tube_bore - 0.6;  plunger_fillet = 0.7;
 // haptics: 6 x 12 mm ERM vibration motor in a sleeve inside each grip axle
 motor_type = "coin";                       // "coin" (10 x 2.7 mm flat) or "erm" (6 x 12 mm cylinder)
 motor_d = 6;  motor_l = 12;  motor_weight_d = 10;
-coin_d = 10;  coin_h = 2.7;
+coin_d = 10;  coin_h = 2.0;   // 10 x 2 mm coin motors (BOM: 10 x 2.7)
 
 // ------------------------------------------------- cosmetic skin (skin.scad) --
 // Bolt-on shells in the Episode I podracer style. None of them carries a load

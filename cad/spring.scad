@@ -25,7 +25,8 @@ function u_piston(s) = face_gap + 3 + spec(s)[0];         // piston start at idl
 // full travel: the thrust head hit the mouth at 48.6 deg, before the 50 deg pin stop (2026-10-22)
 function u_mouth(s)  = max(u_piston(s) - 1, u_head(s) + spec(s)[2] + 3 + 0.6);
 function u_spring(s) = u_piston(s) + piston_len;
-function u_seat(s)   = u_spring(s) + spec(s)[1] - spring_preload;
+function preload(s)  = s < 0 ? thrust_preload : brake_preload;
+function u_seat(s)   = u_spring(s) + spec(s)[1] - preload(s);
 function u_cap(s)    = u_seat(s) + 3;                     // inner face of the end cap
 function u_end(s)    = u_cap(s) + 6;
 function u_peg(s)    = u_piston(s) + piston_len / 2;
