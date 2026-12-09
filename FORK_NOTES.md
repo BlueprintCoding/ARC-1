@@ -54,15 +54,16 @@ rates above are estimates. Before you print the pods:
   LESSONS 3b and 5v rule this out for clamping screws.
 - **Coin motors:** `coin_h` is 2.0 for 10 × 2 mm motors.
 
-## Not yet verified
+## Checked
 
-These CAD edits haven't been rendered. Before printing, install OpenSCAD and run:
+The STLs in `stl/` were re-exported with OpenSCAD 2021.01 after these changes.
 
-```
-tools/export_stl.sh
-python tools/check_stl.py
-python tools/fastener_check.py
-```
-
-The spring changes make both tubes slightly shorter, so the M5 preload screws stand about
-1 mm less proud than before.
+- `tools/check_stl.py`: 54/57 pass. The 3 that fail are the optional v0.6 shell parts
+  (`shell_bridge`, `shell_cheek_left`, `shell_cheek_right`), which upstream already lists
+  as failing.
+- `tools/fastener_check.py`: no problems. The M5 preload nut positions in its table
+  follow the shorter spring tubes (thrust 9.0, brake 18.0).
+- **Thrust preload stop:** `preload_stop_x2` resized itself to 8.6 mm, from 10.1. It lets
+  the screw go `preload_extra_max` (1.5 mm) past the design preload. If your thrust
+  spring's solid length is more than about 12 mm, lower `preload_extra_max`, or the spring
+  goes solid before the lever reaches its 50° stop.

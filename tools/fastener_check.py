@@ -88,8 +88,8 @@ F = [
     ("joint M4x12 low", "[con_x - con_wall, -45, 18]", "[1, 0, 0]", 12, 2.2, [7, 4], ["console", "pod"], False, (7, 3.2, 7.2)),
     ("joint M4x12 high", "[con_x - con_wall, 45, 60]", "[1, 0, 0]", 12, 2.2, [7, 4], ["console", "pod"], False, (7, 3.2, 7.2)),
     ("thrust preload M5x25", "[tube_x, -pod_y / 2, tube_z]", "[0, 1, 0]", 25, 2.7, [8.5, 5], ["pod"], False,
-     (7.5, 4.0, 8.1)),
-    ("brake preload M5x35", "[tube_x, pod_y / 2, tube_z]", "[0, -1, 0]", 35, 2.7, [8.5, 5], ["pod"], False, (17.1, 4.0, 8.1)),
+     (9.0, 4.0, 8.1)),   # nut trap follows u_cap: 7.5 for the Tevema spring (36 free, 5.5 preload)
+    ("brake preload M5x35", "[tube_x, pod_y / 2, tube_z]", "[0, -1, 0]", 35, 2.7, [8.5, 5], ["pod"], False, (18.0, 4.0, 8.1)),   # 17.1 for the Tevema spring (34.4 free, 5.5 preload)
     ("idle click M4x12", "[click_x, 0, 6.5]", "[0, 0, 1]", 12, 2.2, [7, 4], ["pod", "coupler", "click"], False, (2.1, 3.2, 7.2)),
     ("gate preload M4x12", "gw([gate_x, gp_end, 0])", "gd([0, -1, 0])", 12, 2.2, [7, 4], ["gate", "pod", "arm", "gateclick"], False,
      (2.1, 3.2, 7.2)),
