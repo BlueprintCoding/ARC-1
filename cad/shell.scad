@@ -321,11 +321,11 @@ module screen_insert() difference() {
   }
 }
 
-module guard() difference() {                   // flat, origin = the bushing hole
+module guard() difference() {                   // flat, origin = the bushing hole; 2 mm base: panel 3 + guard 2 leaves 3 mm of the 8 mm bushing for the nut
   union() {
-    translate([-17, -15, 0]) cube([34, 30, 3]);
+    translate([-17, -15, 0]) cube([34, 30, 2]);
     for (sx = [-1, 1]) hull() {
-      translate([sx * 13 - 2, -14, 0]) cube([4, 28, 3]);
+      translate([sx * 13 - 2, -14, 0]) cube([4, 28, 2]);
       translate([sx * 13 - 2, -8, 0]) cube([4, 14, 24]);
     }
   }

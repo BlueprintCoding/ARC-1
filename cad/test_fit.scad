@@ -6,7 +6,7 @@
 //   wall  (stands up, like the pod's outer wall: bearing axis horizontal)
 //     608 pockets   22.00 / 22.15* / 22.30          -> body.scad bearing_od + 0.15
 //   plate (flat, like the arm and coupler: hole axis vertical)
-//     M8 bolt       8.2 / 8.4* / 8.6                -> arm.scad bolt_d + 0.4
+//     M8 bolt       8.2 / 8.4 / 8.6  (arm uses 8.2)  -> params bolt_fit
 //     M8 hex pocket 13.3 AF* under the 8.4 hole     -> arm.scad m8_head_af + 0.3
 //     pot shaft     6.0 / 6.2* / 6.4, M3 grub pilot -> arm.scad / grip.scad pot_shaft_d + 0.2
 //     pot bushing   7.4* (pot wall)                 -> pot_bushing_d + 0.4
