@@ -98,10 +98,10 @@ module plunger(s, v = 7) {       // drawn along +u, face at u = 0
   }
 }
 
-module seat() {
+module seat(t = 3) {
   difference() {
-    cylinder(d = tube_bore - 0.6, h = 3);
-    translate([0, 0, -0.01]) cylinder(d1 = 5.5, d2 = 0, h = 2.2);       // centres the M5 tip
+    cylinder(d = tube_bore - 0.6, h = t);
+    translate([0, 0, -0.01]) cylinder(d1 = 5.5, d2 = 0, h = min(2.2, t - 0.6));   // centres the M5 tip
   }
 }
 
@@ -190,6 +190,8 @@ if (part == "crank")          place() rotate([0, 90, 0]) translate([-crank_x0 - 
 if (part == "plunger_thrust") rotate([0, -90, 0]) plunger(-1);   // standing on its head: round piston, no support
 if (part == "plunger_brake")  rotate([0, -90, 0]) plunger(1);
 if (part == "seat")           seat();
+if (part == "seat_thrust")    seat(thrust_seat_t);   // 2026-12-12: thinner, sets the thrust preload with the measured spring
+if (part == "seat_gate")      seat(gate_seat_t);     // 2026-12-12: thicker, sets the gate preload with the measured spring
 if (part == "click")          click();
 if (part == "click_legs")     translate([0, 0, click_leg]) click_legs();   // legs on the bed
 if (part == "click_seat")     click_seat();

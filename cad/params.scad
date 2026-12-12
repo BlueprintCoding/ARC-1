@@ -205,10 +205,12 @@ face_gap  = roller_d/2 + 0.1;      // plunger face distance from the roller cent
 // thrust 11.5 N at idle / 43.5 N at full thrust, brake 35.6 N / 69 N. Check: free length - preload
 // - travel >= solid length + 1 (thrust travel 15.3, brake 5.2).
 // (Original: Tevema D11975 1.0 x 9 OD x 36, 2.09 N/mm and D12347Q 1.4 x 10 OD x 34.4, 6.48 N/mm, both 5.5 preload.)
-thrust_spring = [16, 35,   roller_r * sin(lever_fwd)];  // uxcell 1.0 wire, 9 OD x 35, 304 SS, ~1.9 N/mm (est.): 13.7 long at full thrust, solid ~11
-brake_spring  = [ 8, 35,   roller_r * sin(15)];  // uxcell 1.2 wire, 10 OD x 35, spring steel (black), ~5 N/mm (est.): 22.8 long at full brake, solid ~10
-thrust_preload = 6;     // ~1.9 N/mm x 6 = 11.4 N at idle; set to 11.5 / measured rate
-brake_preload  = 7;     // ~5 N/mm x 7 = 35 N at idle; set to 35.6 / measured rate
+thrust_spring = [16, 35.5, roller_r * sin(lever_fwd)];  // uxcell 1.0 wire, 9 OD x 35 (35.5 measured), 304 SS, 2.07 N/mm measured (2026-12-12), 9 coils: solid ~9.5
+brake_spring  = [ 8, 34.75, roller_r * sin(15)];  // uxcell 1.2 wire, 10 OD x 35 (34.75 measured), spring steel (black), 3.41 N/mm measured (2026-12-12), 10 coils: solid ~12
+thrust_preload = 6.5;   // tube geometry (35.5 - 6.5 = the 35 - 6 the printed pods have); the thin seat below takes 1 mm off
+thrust_seat_t  = 2;     // thrust seat (std 3): real preload 6.5 - 1 = 5.5 -> 2.07 x 5.5 = 11.4 N idle, 43 N full, 14 mm long at full (solid ~9.5)
+brake_preload  = 6.75;  // tube geometry (34.75 - 6.75 = the 35 - 7 the printed pods have). Real preload comes from the
+                        // M5 screw: ~3.6 mm (4.5 turns) past touching the seat -> 10.4 mm, 35.5 N idle, 53 N full (softer than the 69 target)
 
 // ------------------------------------------------ afterburner gate ---------
 // A spring-loaded 623 roller (a second click plunger) sits in a housing on
@@ -227,7 +229,9 @@ gate_cam_w  = 11;       // cam width along X, from the arm's inner face
 // [free length, preload]. Target ~31 N at the wall (preload) and ~57 N at the stop (+2.5 mm): set preload
 // to 31 / measured rate, keeping free length - preload - 2.5 >= solid length + 0.5.
 // (Original: Tevema D12098E 1.1 x 7.5 OD x 16, 10.35 N/mm, [16, 3].)
-gate_spring = [15, 2.2];  // uxcell 1.2 wire, 8 OD x 15, spring steel, ~14 N/mm (est.): 10.3 long at the stop, solid ~7
+gate_spring = [16, 3.2];  // uxcell 1.2 wire, 8 OD x 15 (16 measured), 8.15 N/mm measured (2026-12-12), 6 coils: solid ~7.2. [free, preload]:
+                          // 16 - 3.2 = the 15 - 2.2 pocket the printed inserts have; the thicker gate seat adds 0.6
+gate_seat_t = 3.6;        // gate seat (std 3): preload 3.8 -> 31 N idle, 51 N at the stop (target 57), 9.7 long there
 piston_len = 14;
 // plunger body (2026-10-31, was a d 6 neck with a sharp corner): the left thrust plunger snapped at the
 // root of its neck, against the head. The roller climbs its arc, so at the 45-50 deg stop it pushes

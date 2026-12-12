@@ -60,7 +60,9 @@ if [ "${SKIN_V05:-0}" = 1 ]; then
 fi
 ex spring plunger_thrust "plunger_thrust_x2"
 ex spring plunger_brake  "plunger_brake_x2"
-ex spring seat           "spring_seat_x8"
+ex spring seat           "spring_seat_x8"      # 4 needed with the thrust and gate seats below (brake + idle click)
+ex spring seat_thrust    "spring_seat_thrust_x2"   # 2026-12-12: the thrust tube's seat (thrust_seat_t)
+ex spring seat_gate      "spring_seat_gate_x2"     # 2026-12-12: the gate insert's seat (gate_seat_t)
 ex spring preload_stop   "preload_stop_x2"   # 2026-10-29: thrust preload limit, one per side
 ex spring click          "click_plunger_x4"     # 2 idle click + 2 afterburner gate (v0.6)
 ex spring click_legs     "click_legs_x4"        # 2026-10-23: same, with guide legs (idle click + gate)

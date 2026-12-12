@@ -67,3 +67,14 @@ The STLs in `stl/` were re-exported with OpenSCAD 2021.01 after these changes.
   the screw go `preload_extra_max` (1.5 mm) past the design preload. If your thrust
   spring's solid length is more than about 12 mm, lower `preload_extra_max`, or the spring
   goes solid before the lever reaches its 50° stop.
+
+## Measured springs (2026-12-12)
+
+| Spring | Free | Coils | Rate | Set-up |
+|---|---|---|---|---|
+| Thrust, uxcell 1.0 × 9 × 35 | 35.5 | 9 | 2.07 N/mm | Print `spring_seat_thrust_x2` (2 mm) for the back tubes: 5.5 mm preload, 11.4 N idle, 43 N full. Screw to touching the seat. |
+| Brake, uxcell 1.2 × 10 × 35 | 34.75 | 10 | 3.41 N/mm | Standard seat. Turn the M5 × 35 about 4.5 turns past touching the seat: 10.4 mm preload, 35.5 N idle, 53 N full. |
+| Gate, uxcell 1.2 × 8 × 15 | 16 | 6 | 8.15 N/mm | Print `spring_seat_gate_x2` (3.6 mm) for the gate inserts: 3.8 mm preload, 31 N idle, 51 N at the stop. M4 × 12 fully in. |
+
+The pod geometry is unchanged: `thrust_preload` / `brake_preload` now describe the tube, and the thin
+seats / extra brake screw turns set the real preload. Standard `spring_seat_x8`: 4 needed (brake + idle click). The printed `preload_stop` is still right.
