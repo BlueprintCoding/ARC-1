@@ -108,7 +108,7 @@ click_leg = 6.5;  click_leg_gap = 11.2;
 // Lever sensor: "pot" (16 mm pot) or "as5600" (magnetic encoder, diametric magnet in the coupler)
 lever_sensor = "pot";
 magnet_d = 6;  magnet_h = 2.5;            // the 6 x 2.5 mm magnet sold with AS5600 boards
-as5600_pcb = [23, 23, 1.6];               // [w, h, t] of YOUR board - measure it; chip assumed centred
+as5600_pcb = [23.45, 23.45, 1.18];        // [w, h, t] measured 23.45 x 22.93 x 1.18 (2026-12-11); squared to the long side so it drops in either way round
 as5600_gap = 1.5;                         // chip top -> magnet face (datasheet: 0.5 .. 3 mm)
 sensor_plate_screw_y = 19;                // 2 x M3 into the pot wall
 
